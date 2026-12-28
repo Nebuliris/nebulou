@@ -2,3 +2,4 @@
 /sortie/
 node_modules/
 *.log
+/.claude/

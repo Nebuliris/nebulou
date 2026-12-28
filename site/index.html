@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Curseur : un animal suit votre souris</title>
+<meta name="description" content="Une application Windows gratuite : un petit animal animé accompagne votre pointeur et réagit à chaque geste.">
+<meta name="theme-color" content="#efefed">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="polices/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="large tete"><a class="marque" href="index.html" aria-current="page"><img src="logo.svg" alt="" width="36" height="36">Chat Curseur</a><nav aria-label="Principal"><a href="animaux.html">Animaux</a><a href="demo.html">Démo</a><a href="aide.html">Aide</a></nav></header>
+<main id="contenu" class="large">
+<div class="hero">
+<div class="carte promesse">
+<h1>Un animal suit votre souris</h1>
+<p>Il court derrière votre pointeur, tape quand vous cliquez et s'endort quand vous faites une pause.</p>
+<ul class="forts"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Gratuit, avec les 16 animaux</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Sans compte ni installation</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Fonctionne hors ligne</li></ul>
+<a class="bouton principal" href="telechargement/ChatCurseur.exe" download>Télécharger pour Windows</a>
+<p class="gris" style="font-size:1rem">Windows 10 et 11. <a href="aide.html#avertissement">Windows affiche un avertissement ?</a></p>
+</div>
+<div class="carte vedette"><div class="socle"></div><canvas id="vedette" role="img" aria-label="Un chat noir assis sur un socle corail regarde votre souris"></canvas></div>
+</div>
+
+<div class="visite">
+<h2 class="apparait">Il vit au rythme de vos gestes</h2>
+<div class="piste" aria-hidden="true"><canvas></canvas></div>
+<section class="scene"><div class="texte apparait"><h2>Il réagit à vos gestes</h2><p>Déplacez, cliquez, glissez, faites défiler : à chaque geste sa réaction. Il y a 16 animations, dans 8 directions.</p><a class="bouton" href="demo.html">Jouer avec lui</a></div>
+<div class="fenetre apparait"><div class="zone"><canvas id="gestes" role="img" aria-label="Démonstration animée des réactions du chat"></canvas></div><p class="legende" id="geste">Déplacer : il marche, puis il court</p></div></section>
+<div class="piste" aria-hidden="true"><canvas></canvas></div>
+<section class="scene"><div class="texte apparait"><h2>Choisissez votre animal</h2><p>Chats, chiens, araignées, lapin ou panda : tous sont inclus. Changez ensuite le pelage, les yeux, le contour et la taille.</p><a class="bouton" href="animaux.html">Voir les 16 animaux</a></div>
+<div class="fenetre apparait"><div class="zone" style="margin-bottom:12px"><canvas id="choisi" aria-hidden="true"></canvas></div><p class="legende" id="nom" aria-live="polite" style="padding:0 0 8px;min-height:0">Renard</p><div class="mini" id="mini"></div></div></section>
+<div class="piste" aria-hidden="true"><canvas></canvas></div>
+<section class="scene"><div class="texte apparait"><h2>Le clic reste précis</h2><p>Un petit repère montre où vous cliquez : une patte, un point ou le pointeur habituel. Le clic tombe exactement en son centre, et l'animal ne bloque jamais ce qui se trouve dessous.</p></div>
+<div class="fenetre apparait"><div class="zone"><canvas id="cible" role="img" aria-label="Le repère en forme de patte clique au centre de chaque cible"></canvas></div></div></section>
+<div class="piste" aria-hidden="true"><canvas></canvas></div>
+<section class="scene"><div class="texte apparait"><h2>Des sons, des réglages, une pause</h2><p>Chaque réaction se désactive. Besoin de calme ? <kbd>Ctrl + Alt + C</kbd> le fait disparaître, le même raccourci le ramène, et vous pouvez le changer.</p></div>
+<div class="fenetre apparait"><div class="zone"><canvas id="pause" aria-hidden="true"></canvas></div><div style="padding-top:10px"><label class="reglage">Animal en marche<input type="checkbox" id="marche" checked></label><label class="reglage">Faire la sieste<input type="checkbox" id="sieste"></label><label class="reglage">Activer les sons<input type="checkbox" id="son"></label></div></div></section>
+</div>
+
+<section class="questions"><h2 class="apparait">Questions fréquentes</h2>
+<dl class="apparait">
+<div><dt>Est-ce vraiment gratuit ?</dt><dd>Oui. Tous les animaux et tous les réglages sont inclus, sans paiement, sans compte et sans publicité.</dd></div>
+<div><dt>Est-ce que ça ralentit l'ordinateur ?</dt><dd>Très peu. Sur notre PC de test, il a utilisé environ 6 % d'un seul cœur du processeur en pleine course, et moins de 2 % au repos.</dd></div>
+<div><dt>L'application m'espionne-t-elle ?</dt><dd>Non. Elle ne se connecte jamais à Internet et n'enregistre ni la souris ni le clavier. <a href="confidentialite.html">Tout est détaillé ici</a>.</dd></div>
+<div><dt>On le voit dans mes captures d'écran ?</dt><dd>Non, sauf si vous le demandez dans les réglages. Il reste aussi absent des partages d'écran.</dd></div>
+<div><dt>Comment retrouver mon pointeur ?</dt><dd>Mettez l'animal en pause ou quittez l'application. Votre pointeur revient aussi si elle est arrêtée de force.</dd></div>
+<div><dt>Et sur Mac ou Linux ?</dt><dd>L'application n'existe que pour Windows. La <a href="demo.html">démo</a>, elle, fonctionne dans tous les navigateurs récents.</dd></div>
+</dl></section>
+</main>
+<footer class="large pied"><p>Projet indépendant et gratuit, sans lien avec le site ou l'application Cat cursor. Dessins, sons et code originaux.</p><nav aria-label="Pied de page"><a href="confidentialite.html">Confidentialité</a><a href="aide.html">Aide</a><a href="https://nebuliris.fr">Fait par Nebuliris</a></nav></footer>
+<script src="js/moteur.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/site.js"></script>
+<script src="js/accueil.js"></script>
+</body>
+</html>
