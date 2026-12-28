@@ -119,7 +119,7 @@ static class Tests
             for (int r = 0; r < 16; r++) for (int c = 0; c < 16; c++)
             {
                 var a = Menagerie.Tous[r]; var pose = new double[Canal.N]; Bib.Echantillonner(Bib.Liste[c], t[c], a, pose, false); rig.Construire(a, pose, 45, new OptionsRig { Temps = 0.8 });
-                g.ResetTransform(); g.TranslateTransform(cw * c + cw / 2, ch * r + ch * 0.86f); p.Peindre(g, rig, 0xFFFFFF, 3, true);
+                g.ResetTransform(); g.TranslateTransform(cw * c + cw / 2, ch * r + ch * 0.86f); p.Peindre(g, rig, 0xFFFFFF, 0, true);
             }
             b.Save(chemin, ImageFormat.Png);
         }
@@ -149,7 +149,7 @@ static class Tests
         {
             float n = tailles[i], e = n / 72f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
             using (var f = new SolidBrush(Color.FromArgb(0xF2, 0x67, 0x4A))) using (var c = new System.Drawing.Drawing2D.GraphicsPath()) { c.AddEllipse(0, 0, n, n); g.FillPath(f, c); g.SetClip(c); }
-            g.TranslateTransform(n / 2, n * 1.36f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 2.6, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
+            g.TranslateTransform(n / 2, n * 1.36f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 0, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
         }
         using (var w = new BinaryWriter(File.Create(chemin)))
         {

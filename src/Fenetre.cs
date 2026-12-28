@@ -252,7 +252,7 @@ class Fenetre
         var p = N<StackPanel>("Apparence"); p.Children.Clear();
         Couleurs(p, "Pelage", s.PelageColor, true, delegate(string c) { s.PelageColor = c; Redessiner(); }, "#2A2A33", "#8D97A8", "#F4EFE6", "#EE9A48", "#80522F", "#7A8FC4");
         Couleurs(p, "Yeux", s.YeuxColor, true, delegate(string c) { s.YeuxColor = c; Redessiner(); }, "#F2B632", "#8CC751", "#64B4E6", "#F08A5D", "#FFFFFF", "#17171B");
-        Couleurs(p, "Contour", s.ContourColor, false, delegate(string c) { s.ContourColor = c; Redessiner(); Appliquer(true); }, "#FFFFFF", "#17171B", "#F2B632", "#F2A3AB", "#64B4E6", "#F2674A");
+        Couleurs(p, "Contour et bord du repère", s.ContourColor, false, delegate(string c) { s.ContourColor = c; Redessiner(); Appliquer(true); }, "#FFFFFF", "#17171B", "#F2B632", "#F2A3AB", "#64B4E6", "#F2674A");
         Curseur(p, "Taille", s.Taille, 0.4, 2, delegate(double v) { return Math.Round(v * 100) + " %"; }, delegate(double v) { s.Taille = v; Appliquer(false); });
         Curseur(p, "Épaisseur du contour", s.Contour, 0, 6, delegate(double v) { return v == 0 ? "Aucun" : v.ToString("0.#"); }, delegate(double v) { s.Contour = v; Redessiner(); });
         var r = Bascule(p, "Relief", s.Relief, delegate(bool v) { s.Relief = v; Redessiner(); }); r.Margin = new Thickness(0, 16, 0, 4);

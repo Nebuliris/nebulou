@@ -10,7 +10,7 @@ public class Settings
     public string Animal = "chat-noir";
     public string PelageColor = "", YeuxColor = "";   // vide = couleur naturelle de l'animal
     public string ContourColor = "#FFFFFF";
-    public double Contour = 3, Taille = 0.8;
+    public double Contour = 0, Taille = 0.8;
     public bool Relief = true;
     public int Repere = 0;                            // 0 patte, 1 point, 2 pointeur normal
     public string RepereColor = "#F2674A";

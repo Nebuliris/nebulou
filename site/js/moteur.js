@@ -578,7 +578,7 @@
   }
   function peindre(x, image, o) {
     o = o || VIDE;
-    const contour = o.contour === undefined ? 3 : o.contour;
+    const contour = o.contour || 0;
     const une = f => {
       x.globalAlpha = borne(f.a, 0, 1);
       if (f.k === "trait") {
