@@ -1,0 +1,18 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "chat-gris",
+  "nom": "Chat gris",
+  "famille": "chats",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "corps": {"longueur": 39, "croupe": 17.5, "poitrail": 16, "pattes": 17, "epaisseur": 5.4, "ecart": 8.5},
+  "tete": {"rayon": 23.5, "largeur": 1.17, "avant": 11, "haut": 21},
+  "museau": {"taille": 7.5, "saillie": 1.5, "elevation": -24, "largeur": 1.45, "nez": 2.5},
+  "yeux": {"taille": 6.4, "ecart": 27, "hauteur": 3, "pupille": 0.6, "fente": 0.86},
+  "oreilles": {"forme": "pointues", "taille": 9, "longueur": 15, "elevation": 48, "ouverture": 0.45},
+  "queue": {"forme": "fine", "longueur": 50, "epaisseur": 5.4, "pointe": 0.2},
+  "moustaches": true,
+  "cri": {"texte": "Mrraou", "type": "miaou", "hauteur": 0.86},
+  "couleurs": {"pelage": "#8D97A8", "clair": "#DDE2EA", "yeux": "#F0C24A", "nez": "#5B6270"}
+}

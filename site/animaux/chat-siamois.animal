@@ -1,0 +1,30 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "chat-siamois",
+  "nom": "Siamois",
+  "famille": "chats",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "corps": {"longueur": 40, "croupe": 14.5, "poitrail": 13.5, "pattes": 19, "epaisseur": 4.9, "ecart": 8.5},
+  "tete": {"rayon": 21.5, "largeur": 1.08, "avant": 11, "haut": 21},
+  "museau": {"taille": 7.5, "saillie": 1.5, "elevation": -24, "largeur": 1.45, "nez": 2.5, "couleur": "#4E3A31"},
+  "yeux": {"taille": 6.4, "ecart": 27, "hauteur": 3, "pupille": 0.6, "fente": 0.86},
+  "oreilles": {"forme": "pointues", "taille": 9.5, "longueur": 20, "elevation": 48, "ouverture": 0.36},
+  "queue": {"forme": "fine", "longueur": 54, "epaisseur": 3.8, "pointe": 0.2},
+  "moustaches": true,
+  "cri": {"texte": "Mééow", "type": "miaou", "hauteur": 1.22},
+  "couleurs": {
+    "pelage": "#F1E4CF",
+    "tete": "#F3E7D4",
+    "clair": "#5B4438",
+    "oreilles": "#4E3A31",
+    "pattes": "#4E3A31",
+    "queue": "#4E3A31",
+    "motif": "#5B4438",
+    "yeux": "#64B4E6",
+    "nez": "#2E211C",
+    "interieur": "#A77C72"
+  },
+  "motifs": [{"zone": "tete", "type": "tache", "elevation": -14, "rayon": 43}]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "tigre",
+  "nom": "Tigre",
+  "famille": "sauvages",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {
+    "pelage": "#F08A24",
+    "clair": "#FFF6E8",
+    "motif": "#2B1F1C",
+    "bout": "#2B1F1C",
+    "yeux": "#F6D04D",
+    "nez": "#D9727C"
+  },
+  "corps": {"longueur": 44, "croupe": 17, "poitrail": 17.5, "pattes": 18, "epaisseur": 7, "ecart": 9.5},
+  "tete": {"rayon": 24, "largeur": 1.14, "avant": 12, "haut": 21},
+  "museau": {"taille": 10, "saillie": 3, "elevation": -23, "largeur": 1.4, "nez": 3.7},
+  "yeux": {"taille": 5.4, "ecart": 27, "hauteur": 7, "pupille": 0.55},
+  "oreilles": {"forme": "rondes", "taille": 8, "longueur": 5, "elevation": 47, "ouverture": 0.6},
+  "queue": {"forme": "fine", "longueur": 52, "epaisseur": 4.8, "pointe": 0.05, "bout": 2, "anneaux": true},
+  "ventre": 44,
+  "moustaches": true,
+  "motifs": [
+    {"zone": "corps", "type": "rayures", "nombre": 5, "angle": 78, "epaisseur": 3.8},
+    {"zone": "tete", "type": "rayures", "epaisseur": 3.6},
+    {"zone": "tete", "type": "tache", "azimut": 26, "elevation": 24, "rayon": 11, "couleur": "#FFF6E8"}
+  ],
+  "cri": {"texte": "Grrr", "type": "grr", "hauteur": 1}
+}

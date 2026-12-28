@@ -1,0 +1,27 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "renard",
+  "nom": "Renard",
+  "famille": "sauvages",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {
+    "pelage": "#E2642B",
+    "clair": "#FFF3E6",
+    "pattes": "#3A2622",
+    "bout": "#FFF3E6",
+    "yeux": "#F2B632",
+    "nez": "#2A1E1A",
+    "interieur": "#3A2622"
+  },
+  "corps": {"longueur": 42, "croupe": 15, "poitrail": 14.5, "pattes": 19, "epaisseur": 5, "ecart": 8},
+  "tete": {"rayon": 20.5, "largeur": 1.16, "avant": 12, "haut": 21},
+  "museau": {"taille": 7.4, "saillie": 9, "elevation": -17, "largeur": 1.1, "nez": 3.2},
+  "yeux": {"taille": 5.2, "ecart": 29, "hauteur": 9, "pupille": 0.68, "fente": 0.8},
+  "oreilles": {"forme": "pointues", "taille": 9.5, "longueur": 20, "elevation": 46, "ouverture": 0.36},
+  "queue": {"forme": "touffue", "longueur": 48, "epaisseur": 10, "bout": 3},
+  "ventre": 46,
+  "motifs": [{"zone": "tete", "type": "tache", "azimut": 46, "elevation": -22, "rayon": 24, "couleur": "#FFF3E6"}],
+  "cri": {"texte": "Yip !", "type": "ouaf", "hauteur": 1.7}
+}

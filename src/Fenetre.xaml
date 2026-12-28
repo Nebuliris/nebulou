@@ -1,0 +1,105 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chat Curseur" Width="1220" Height="790" MinWidth="980" MinHeight="560" WindowStartupLocation="CenterScreen"
+        Background="#EFEFED" Foreground="#1B1B1F" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" AllowDrop="True" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Encre" Color="#1B1B1F"/><SolidColorBrush x:Key="Gris" Color="#62625F"/><SolidColorBrush x:Key="Trait" Color="#DEDDD8"/>
+    <SolidColorBrush x:Key="Carte" Color="#FCFBF8"/><SolidColorBrush x:Key="Creux" Color="#EFEEEA"/><SolidColorBrush x:Key="Corail" Color="#F2674A"/>
+    <Style x:Key="Foc"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="16" RadiusY="16" Stroke="#1B1B1F" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Titre" TargetType="TextBlock"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="Bold"/></Style>
+    <Style x:Key="Sous" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,20,0,8"/></Style>
+    <Style x:Key="Note" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Gris}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style x:Key="CarteS" TargetType="Border"><Setter Property="Background" Value="{StaticResource Carte}"/><Setter Property="CornerRadius" Value="24"/></Style>
+
+    <Style x:Key="Pilule" TargetType="ButtonBase">
+      <Setter Property="Background" Value="{StaticResource Creux}"/><Setter Property="Foreground" Value="{StaticResource Encre}"/><Setter Property="Padding" Value="14,7"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foc}"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.82"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Pilule}"/>
+    <Style x:Key="Choix" TargetType="RadioButton" BasedOn="{StaticResource Pilule}">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="11,5"/>
+      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{StaticResource Encre}"/><Setter Property="Foreground" Value="#FCFBF8"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Vignette" TargetType="ButtonBase" BasedOn="{StaticResource Pilule}"><Setter Property="Padding" Value="4,4,4,8"/></Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Encre}"/><Setter Property="Margin" Value="0,7"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foc}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/>
+          <Border x:Name="rail" Grid.Column="1" Width="42" Height="24" CornerRadius="12" Background="#8E8D88" VerticalAlignment="Center"><Ellipse x:Name="rond" Width="18" Height="18" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0"/></Border></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="rail" Property="Background" Value="#1B1B1F"/><Setter TargetName="rond" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Tire" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="6" CornerRadius="3" Background="{TemplateBinding Background}"/></Grid></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="Slider">
+      <Setter Property="Height" Value="24"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foc}"/><Setter Property="IsMoveToPointEnabled" Value="True"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Track x:Name="PART_Track">
+        <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Tire}" Background="#1B1B1F"/></Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Tire}" Background="#DEDDD8"/></Track.IncreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="#FFFFFF" Stroke="#1B1B1F" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      </Track></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#C9C8C2" Margin="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="16">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="312"/><ColumnDefinition Width="*"/><ColumnDefinition Width="312"/></Grid.ColumnDefinitions>
+
+    <Border Style="{StaticResource CarteS}">
+      <DockPanel Margin="20,18,10,16">
+        <TextBlock DockPanel.Dock="Top" Text="Animal" Style="{StaticResource Titre}"/>
+        <WrapPanel x:Name="Familles" DockPanel.Dock="Top" Margin="-6,10,0,6"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,10,0">
+            <UniformGrid x:Name="Animaux" Columns="3" Margin="-3,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button x:Name="Ajouter" Content="Ajouter un animal…"/><Button x:Name="Retirer" Content="Retirer" Margin="6,0,0,0" Visibility="Collapsed"/></StackPanel>
+            <TextBlock Style="{StaticResource Note}" Margin="2,8,0,0" Text="Ou déposez un fichier .animal n'importe où sur cette fenêtre."/>
+            <StackPanel x:Name="Apparence"/>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="16,0">
+      <Grid x:Name="PageApercu">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="8,6,8,0">
+          <CheckBox x:Name="Marche" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Marche ou arrêt"><TextBlock x:Name="MarcheTexte" FontWeight="SemiBold"/></CheckBox>
+          <StackPanel><TextBlock x:Name="Nom" FontSize="30" FontWeight="Bold"/><TextBlock x:Name="Etat" Style="{StaticResource Note}" FontSize="14"/></StackPanel>
+        </DockPanel>
+        <Viewbox Grid.Row="1" Margin="0,6" MaxHeight="620"><Grid Width="440" Height="400">
+          <Ellipse Width="330" Height="92" VerticalAlignment="Bottom" Margin="0,0,0,8" Fill="#C94B31"/>
+          <Ellipse Width="330" Height="92" VerticalAlignment="Bottom" Margin="0,0,0,24" Fill="{StaticResource Corail}"/>
+          <Grid x:Name="Scene"/></Grid></Viewbox>
+        <UniformGrid x:Name="Essais" Grid.Row="2" Rows="1" Margin="-4,0"/>
+        <Button x:Name="Toutes" Grid.Row="3" Content="Toutes les réactions" HorizontalAlignment="Center" Margin="0,12,0,4" Background="{StaticResource Carte}"/>
+      </Grid>
+      <DockPanel x:Name="PageToutes" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Margin="8,6,8,12"><Button x:Name="Retour" DockPanel.Dock="Right" Content="Retour" Background="{StaticResource Carte}" VerticalAlignment="Center"/>
+          <StackPanel><TextBlock Text="Toutes les réactions" FontSize="30" FontWeight="Bold" TextTrimming="CharacterEllipsis"/><TextBlock Style="{StaticResource Note}" FontSize="14" Text="Cliquez sur l'une d'elles pour la voir en grand."/></StackPanel></DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><UniformGrid x:Name="Grille" Columns="4"/></ScrollViewer>
+      </DockPanel>
+      <Border x:Name="Message" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,64" Background="{StaticResource Encre}" CornerRadius="18" Padding="18,12" MaxWidth="460" Visibility="Collapsed">
+        <TextBlock x:Name="MessageTexte" Foreground="#FCFBF8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/></Border>
+    </Grid>
+
+    <Border Grid.Column="2" Style="{StaticResource CarteS}">
+      <DockPanel Margin="20,18,10,16">
+        <TextBlock DockPanel.Dock="Top" Text="Réglages" Style="{StaticResource Titre}"/>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Creux}" CornerRadius="18" Margin="0,12,10,6"><UniformGrid Rows="1">
+          <RadioButton x:Name="OngletPointeur" Content="Pointeur" Style="{StaticResource Choix}" GroupName="onglets" IsChecked="True"/><RadioButton x:Name="OngletActions" Content="Actions" Style="{StaticResource Choix}" GroupName="onglets"/><RadioButton x:Name="OngletGeneral" Content="Général" Style="{StaticResource Choix}" GroupName="onglets"/></UniformGrid></Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Reglages" Margin="0,0,10,0"/></ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Border x:Name="Depot" Grid.ColumnSpan="3" Background="#F2FCFBF8" CornerRadius="24" BorderBrush="{StaticResource Corail}" BorderThickness="4" Visibility="Collapsed" IsHitTestVisible="False">
+      <TextBlock Text="Déposez l'animal ici" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+  </Grid>
+</Window>

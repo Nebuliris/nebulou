@@ -1,129 +1,127 @@
 using System;
 using System.Collections.Generic;
 
-public enum Pose { Sit, Walk, Roll, Hold, Dizzy, Sleep }
-
-public struct PetInput
+public struct Entree
 {
-    public double X, Y, Wheel;
-    public bool Down;
-    public int Clicks;
-    public double Left, Top, Right, Bottom; // écran où se trouve la souris
+    public double X, Y, Molette;
+    public bool Bas, ClicG, ClicD, ClicM, Attente, Volume;
+    public double Gauche, Haut, Droite, BasEcran; // écran où se trouve la souris
 }
 
 // Comportement de l'animal, sans aucun appel à Windows. X, Y = point au sol, en pixels.
-public class Engine
+// Même logique que la classe Comportement de site/js/moteur.js.
+public class Comportement
 {
-    public const double Grip = 114;      // hauteur des pattes quand il s'accroche
-    public const double DizzyTime = 3.4;
+    const double RAD = Math.PI / 180;
+    public readonly Acteur Acteur;
+    public double X, Y, Regard, ViseeX = 40, ViseeY = -30, Balancement;
+    public Action<string> Son;
 
-    public Pose Pose = Pose.Sit;
-    public double X, Y, Time, Phase, RollAngle, Swing, SwatLeft, DizzyLeft, SleepFor;
-    public int Facing = 1;
-    public double AimX, AimY;            // souris dans le repère de l'animal
-    public Action<string> Sound;
+    bool pret, bas, tient, marche, court; int cote = -1, dir = 1;
+    double lx, ly, px, py, temps, repos, trajet, balV, rouleV, rouleT;
+    readonly List<double[]> tours = new List<double[]>();
 
-    bool started, walking, wasDown, holding;
-    double lastX, lastY, downX, downY, idle, rollSpeed, rollLeft, swingSpeed;
-    double travel; int side = -1;
-    readonly Queue<double> turns = new Queue<double>();
+    public Comportement(Animal a) { Acteur = new Acteur(a) { Pilote = true }; }
+    public bool EnMarche { get { return marche; } }
+    public double Repos { get { return repos; } }
+    void Sonner(string s) { if (Son != null) Son(s); }
+    static double Borne(double v, double a, double b) { return Math.Max(a, Math.Min(b, v)); }
 
-    void Play(string s) { if (Sound != null) Sound(s); }
-
-    public void Step(double dt, PetInput i, double scale, Settings o)
+    public void Pas(double dt, Entree e, double s, Settings o)
     {
-        if (!started)
-        {
-            started = true; lastX = i.X; lastY = i.Y; X = i.X - 55 * scale; Y = i.Y + 40 * scale;
-        }
-        Time += dt;
-        double dx = i.X - lastX, dy = i.Y - lastY;
-        lastX = i.X; lastY = i.Y;
-        bool active = dx != 0 || dy != 0 || i.Down || i.Clicks > 0 || i.Wheel != 0;
-        idle = active ? 0 : idle + dt;
+        var A = Acteur;
+        if (!pret) { pret = true; lx = e.X; ly = e.Y; X = e.X - 55 * s; Y = e.Y + 40 * s; }
+        temps += dt;
+        double dx = e.X - lx, dy = e.Y - ly; lx = e.X; ly = e.Y;
+        bool clic = e.ClicG || e.ClicD || e.ClicM, actif = dx != 0 || dy != 0 || e.Bas || clic || e.Molette != 0;
+        bool dormait = A.Id == "dort" || (A.Id == "couche" && repos > 8);
+        repos = actif ? 0 : repos + dt;
 
-        // Secousse : six demi-tours amples en une seconde
+        // Demi-tours horizontaux : nombreux et amples = secousse, plus lents = caresse
         if (dx != 0)
         {
-            if (Math.Sign(dx) != Math.Sign(travel))
+            if (Math.Sign(dx) != Math.Sign(trajet))
             {
-                if (Math.Abs(travel) > 50) turns.Enqueue(Time);
-                travel = 0;
+                if (Math.Abs(trajet) > 12 * s) tours.Add(new[] { temps, Math.Abs(trajet) / s });
+                trajet = 0;
             }
-            travel += dx;
+            trajet += dx;
         }
-        while (turns.Count > 0 && Time - turns.Peek() > 1) turns.Dequeue();
-        if (o.Dizzy && DizzyLeft <= 0 && !i.Down && turns.Count >= 6)
+        while (tours.Count > 0 && temps - tours[0][0] > 2.4) tours.RemoveAt(0);
+        int forts = 0, n = tours.Count;
+        foreach (var t in tours) if (temps - t[0] <= 1 && t[1] > 50) forts++;
+        if (o.Etourdi && !e.Bas && forts >= 6 && A.Id != "etourdi") { A.Jouer("etourdi"); tours.Clear(); Sonner("etourdi"); }
+        else if (o.Ronron && !e.Bas && n >= 5 && tours[n - 1][0] - tours[n - 5][0] >= 0.95 && A.Id != "ronron" && A.Id != "etourdi") { A.Jouer("ronron"); tours.Clear(); Sonner("ronron"); }
+
+        if (e.Bas && !bas) { px = e.X; py = e.Y; }
+        bas = e.Bas;
+        bool peut = o.Accroche && e.Bas && A.Id != "etourdi";
+        if (peut && !tient && Math.Abs(e.X - px) + Math.Abs(e.Y - py) > 12) { tient = true; A.Jouer("accroche"); balV = 0; Balancement = 0; }
+        if (tient && !peut) { tient = false; if (A.Id == "accroche") A.Jouer("bond"); marche = false; }
+
+        if (clic && o.Patte && !tient && A.Id != "etourdi" && A.Id != "boule")
         {
-            DizzyLeft = DizzyTime; turns.Clear(); Play("dizzy");
+            A.Reagir(e.ClicM || (e.ClicG && e.ClicD) ? "deux-pattes" : e.ClicG ? "patte-gauche" : "patte-droite"); Sonner("patte");
         }
-        DizzyLeft = Math.Max(0, DizzyLeft - dt);
+        if (e.Volume && o.Voix) { A.Reagir("miaule"); Sonner("cri"); }
+        bool attend = o.Attente && e.Attente;
+        if (attend && A.Dessus == null) A.Reagir("attente");
+        if (!attend && A.DessusId == "attente") A.Cesser();
 
-        if (i.Down && !wasDown) { downX = i.X; downY = i.Y; }
-        wasDown = i.Down;
-        bool canHold = o.Hold && i.Down && DizzyLeft <= 0;
-        if (canHold && !holding && Math.Abs(i.X - downX) + Math.Abs(i.Y - downY) > 12) holding = true;
-        if (!canHold) holding = false;
-
-        if (i.Clicks > 0 && o.Swat && DizzyLeft <= 0) { SwatLeft = 0.3; Play("swat"); }
-        SwatLeft = Math.Max(0, SwatLeft - dt);
-
-        if (i.Wheel != 0 && o.Roll)
+        if (e.Molette != 0 && o.Boule && !tient && A.Id != "etourdi")
         {
-            rollLeft = 0.6;
-            rollSpeed = Math.Max(-900, Math.Min(900, rollSpeed - i.Wheel * 260));
+            A.Jouer("boule"); rouleT = 0.6; rouleV = Borne(rouleV - e.Molette * 260, -900, 900);
         }
-        rollLeft = Math.Max(0, rollLeft - dt);
-        rollSpeed *= Math.Exp(-2.5 * dt);
-        RollAngle = rollLeft > 0 ? RollAngle + rollSpeed * dt : 0;
-        if (rollLeft <= 0) rollSpeed = 0;
-
-        swingSpeed += (-Swing * 90 - swingSpeed * 7) * dt + Math.Max(-60, Math.Min(60, dx)) * 3;
-        Swing = Math.Max(-65, Math.Min(65, Swing + swingSpeed * dt));
-
-        if (DizzyLeft > 0) { SetPose(Pose.Dizzy); walking = false; }
-        else if (holding)
+        if (A.Id == "boule")
         {
-            SetPose(Pose.Hold); X = i.X; Y = i.Y + Grip * scale; walking = false;
+            rouleT -= dt; rouleV *= Math.Exp(-2.5 * dt); A.Rouleau -= rouleV * dt;
+            if (rouleT <= 0) { rouleV = 0; A.Jouer("assis"); }
         }
-        else
-        {
-            Follow(dt, i, scale);
-            if (rollLeft > 0) SetPose(Pose.Roll);
-            else if (walking) SetPose(Pose.Walk);
-            else if (o.Sleep && idle > 8) SetPose(Pose.Sleep);
-            else SetPose(Pose.Sit);
-        }
-        SleepFor = Pose == Pose.Sleep ? SleepFor + dt : 0;
-        AimX = (i.X - X) / scale * Facing;
-        AimY = (i.Y - Y) / scale;
+        balV += (-Balancement * 90 - balV * 5) * dt + Borne(dx / s, -60, 60) * 3;
+        Balancement = Borne(Balancement + balV * dt, -62, 62); A.Balance = Balancement;
+
+        string id = A.Id; bool joue = (id == "etourdi" || id == "ronron" || id == "bond" || id == "reveil") && !A.Finie;
+        if (tient) { X = e.X; Y = e.Y + Rig.PriseDe(A.Animal) * s; A.CapCible = dir > 0 ? 45 : 135; }
+        else if (id == "boule" || joue) { } // il finit son geste sur place
+        else if (dormait && actif && o.Etirement) { A.Jouer("reveil"); Sonner("reveil"); }
+        else Suivre(dt, e, s, o);
+        A.Avancer(dt);
+        ViseeX = (e.X - X) / s; ViseeY = (e.Y - Y) / s;
+        double vise = Math.Atan2(ViseeY + 60, ViseeX) / RAD, ec = Acteur.Ecart(vise, A.Cap);
+        double but = A.Id == "assis" || A.Id == "couche" ? Borne(ec * 0.25, -22, 22) : 0;
+        Regard += (but - Regard) * (1 - Math.Exp(-8 * dt));
     }
 
-    void SetPose(Pose p)
+    void Suivre(double dt, Entree e, double s, Settings o)
     {
-        if (p == Pose) return;
-        if (p == Pose.Sleep) Play("purr");
-        else if (Pose == Pose.Sleep) Play("meow");
-        Pose = p;
-    }
-
-    void Follow(double dt, PetInput i, double s)
-    {
-        if (Math.Abs(X - i.X) > 15 * s) side = X < i.X ? -1 : 1;
-        double tx = i.X + side * 55 * s;
-        if (tx < i.Left + 35 * s) { side = 1; tx = i.X + 55 * s; }
-        if (tx > i.Right - 35 * s) { side = -1; tx = i.X - 55 * s; }
-        double ty = Math.Max(i.Top + 100 * s, Math.Min(i.Bottom - 4 * s, i.Y + 40 * s));
+        var A = Acteur;
+        if (Math.Abs(X - e.X) > 15 * s) cote = X < e.X ? -1 : 1;
+        double tx = e.X + cote * 55 * s;
+        if (tx < e.Gauche + 35 * s) { cote = 1; tx = e.X + 55 * s; }
+        if (tx > e.Droite - 35 * s) { cote = -1; tx = e.X - 55 * s; }
+        double ty = Math.Max(e.Haut + 105 * s, Math.Min(e.BasEcran - 6 * s, e.Y + 40 * s));
         double dx = tx - X, dy = ty - Y, d = Math.Sqrt(dx * dx + dy * dy);
-        if (d > 30 * s) walking = true;
-        if (d < 3 * s) walking = false;
-        if (walking)
+        if (d > 30 * s) marche = true;
+        if (d < 3 * s) { marche = false; court = false; }
+        if (marche)
         {
-            double step = Math.Min(d, Math.Max(90 * s, d * 7) * dt);
-            X += dx / d * step; Y += dy / d * step;
-            Phase += Math.Min(step / s * 0.11, 20 * dt);
-            if (Math.Abs(dx) > 6 * s) Facing = dx > 0 ? 1 : -1;
+            double pas = Math.Min(d, Math.Max(90 * s, d * 7) * dt), v = pas / dt / s;
+            X += dx / d * pas; Y += dy / d * pas;
+            if (!o.Marche) { A.Jouer("assis"); return; }
+            if (v > 520) court = true; else if (v < 260) court = false;
+            A.Jouer(court ? "course" : "marche");
+            A.Vitesse = Borne(v / (court ? 520 : 170), 0.7, court ? 1.5 : 2);
+            if (d > 6 * s)
+            {
+                double an = Math.Atan2(dy, dx) / RAD;
+                if (Math.Abs(Acteur.Ecart(an, A.CapCible)) > 28) A.CapCible = (Math.Floor(an / 45 + 0.5) * 45 + 360) % 360; // 8 directions
+                if (Math.Abs(dx) > 6 * s) dir = dx > 0 ? 1 : -1;
+            }
+            return;
         }
-        else Facing = -side;
+        A.Vitesse = 1; dir = -cote; A.CapCible = cote < 0 ? 45 : 135;
+        if (o.Sommeil && repos > 8) { if (A.Id != "dort") { A.Jouer("dort"); Sonner("ronron"); } }
+        else if (o.Sommeil && repos > 4.5) A.Jouer("couche");
+        else A.Jouer("assis");
     }
 }

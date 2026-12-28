@@ -2,59 +2,63 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
+// Réglages, gardés dans un petit fichier texte sur l'ordinateur et nulle part ailleurs.
 public class Settings
 {
-    public string Animal = "Chat";
-    public string BodyColor = "";            // vide = couleur naturelle de l'animal
-    public string EyeColor = "#F2B632";
-    public string OutlineColor = "#FFFFFF";
-    public double OutlineWidth = 3;
-    public double Size = 0.8;
-    public bool Shading = true;
-    public int Marker = 0;                   // 0 patte, 1 point, 2 pointeur normal
-    public string MarkerColor = "#F2B632";
-    public double MarkerSize = 0.8;
-    public bool Sound = false;
-    public double Volume = 0.4;
-    public bool Swat = true, Roll = true, Hold = true, Dizzy = true, Sleep = true;
-    public bool ShowInCapture = false;
+    public string Animal = "chat-noir";
+    public string PelageColor = "", YeuxColor = "";   // vide = couleur naturelle de l'animal
+    public string ContourColor = "#FFFFFF";
+    public double Contour = 3, Taille = 0.8;
+    public bool Relief = true;
+    public int Repere = 0;                            // 0 patte, 1 point, 2 pointeur normal
+    public string RepereColor = "#F2674A";
+    public double RepereTaille = 0.8;
+    public bool Marche = true, Patte = true, Accroche = true, Attente = true, Boule = true, Etourdi = true, Ronron = true, Sommeil = true, Etirement = true, Voix = true;
+    public bool Son = false; public double Volume = 0.4;
+    public int RaccourciModif = 3, RaccourciTouche = 0x43; // Ctrl + Alt + C
+    public bool DansCaptures = false;
 
-    static string FilePath { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reglages.txt"); } }
-    public static bool Exists { get { return File.Exists(FilePath); } }
+    public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ChatCurseur");
+    static string Chemin { get { return Path.Combine(Dossier, "reglages.txt"); } }
+    public static string DossierAnimaux { get { return Path.Combine(Dossier, "animaux"); } }
+    public static bool Existe { get { return File.Exists(Chemin); } }
+    public Settings Copie() { return (Settings)MemberwiseClone(); }
+    public static int Couleur(string s) { return s == "" ? -1 : Teinte.Hex(s); }
 
-    public static Settings Load()
+    public static Settings Charger()
     {
         var s = new Settings();
-        if (!Exists) return s;
-        foreach (var line in File.ReadAllLines(FilePath))
+        string[] lignes;
+        try { if (!Existe) return s; lignes = File.ReadAllLines(Chemin); }
+        catch (IOException) { return s; }
+        catch (UnauthorizedAccessException) { return s; }
+        foreach (var ligne in lignes)
         {
-            int i = line.IndexOf('=');
-            if (i < 0) continue;
-            var f = typeof(Settings).GetField(line.Substring(0, i));
-            if (f == null) continue;
-            try
-            {
-                string v = line.Substring(i + 1);
-                if (f.Name.EndsWith("Color") && v != "") System.Drawing.ColorTranslator.FromHtml(v);
-                f.SetValue(s, Convert.ChangeType(v, f.FieldType, CultureInfo.InvariantCulture));
-            }
-            catch (Exception) { } // valeur illisible : on garde celle par défaut
+            int i = ligne.IndexOf('=');
+            var f = i < 0 ? null : typeof(Settings).GetField(ligne.Substring(0, i));
+            if (f == null || f.IsStatic) continue;
+            string v = ligne.Substring(i + 1);
+            if (f.Name.EndsWith("Color") && v != "" && !Regex.IsMatch(v, "^#[0-9A-Fa-f]{6}$")) continue;
+            try { f.SetValue(s, Convert.ChangeType(v, f.FieldType, CultureInfo.InvariantCulture)); }
+            catch (FormatException) { } catch (OverflowException) { } // valeur illisible : on garde celle par défaut
         }
-        s.Size = Math.Max(0.4, Math.Min(2, s.Size));
-        s.MarkerSize = Math.Max(0.4, Math.Min(2, s.MarkerSize));
-        s.OutlineWidth = Math.Max(0, Math.Min(6, s.OutlineWidth));
-        s.Volume = Math.Max(0, Math.Min(1, s.Volume));
+        if (s.ContourColor == "") s.ContourColor = "#FFFFFF";
+        if (s.RepereColor == "") s.RepereColor = "#F2674A";
+        s.Taille = Borne(s.Taille, 0.4, 2); s.RepereTaille = Borne(s.RepereTaille, 0.4, 2); s.Contour = Borne(s.Contour, 0, 6); s.Volume = Borne(s.Volume, 0, 1);
+        if (s.Repere < 0 || s.Repere > 2) s.Repere = 0;
+        if (s.RaccourciModif < 1 || s.RaccourciModif > 15 || s.RaccourciTouche < 8 || s.RaccourciTouche > 254) { s.RaccourciModif = 3; s.RaccourciTouche = 0x43; }
         return s;
     }
+    static double Borne(double v, double a, double b) { return double.IsNaN(v) ? a : Math.Max(a, Math.Min(b, v)); }
 
-    public void Save()
+    public void Enregistrer()
     {
         var b = new StringBuilder();
         foreach (var f in typeof(Settings).GetFields())
-            b.AppendLine(f.Name + "=" + Convert.ToString(f.GetValue(this), CultureInfo.InvariantCulture));
-        try { File.WriteAllText(FilePath, b.ToString()); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+            if (!f.IsStatic) b.AppendLine(f.Name + "=" + Convert.ToString(f.GetValue(this), CultureInfo.InvariantCulture));
+        try { Directory.CreateDirectory(Dossier); File.WriteAllText(Chemin, b.ToString()); }
+        catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }

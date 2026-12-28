@@ -1,0 +1,155 @@
+{
+  "format": "chat-curseur/animations",
+  "version": 1,
+  "defauts": {
+    "assis": 0, "couche": 0, "boule": 0, "pendu": 0,
+    "haut": 0, "avant": 0, "croupeZ": 0, "poitrailZ": 0, "ecrase": 0, "souffle": 0,
+    "flip": 0, "cote": 0, "tour": 0, "balance": 0,
+    "teteF": 0, "teteZ": 0, "tangage": 0, "lacet": 0, "tilt": 0,
+    "yeux": 1, "etourdi": 0, "bouche": 0, "oreilles": 0,
+    "queueHaut": 40, "queueCourbe": 70, "queueBat": 0,
+    "avgF": 0, "avgH": 0, "avdF": 0, "avdH": 0, "argF": 0, "argH": 0, "ardF": 0, "ardH": 0,
+    "coupG": 0, "coupD": 0,
+    "etoiles": 0, "zzz": 0, "indicateur": 0, "bulle": 0, "coeurs": 0, "poussiere": 0
+  },
+  "animations": [
+    {
+      "id": "assis", "nom": "Assis", "geste": "Arrêter la souris", "duree": 4, "boucle": true, "fondu": 0.26,
+      "canaux": {
+        "assis": 1, "souffle": { "m": 0, "a": 1, "n": 2 },
+        "queueHaut": 4, "queueCourbe": 30, "queueBat": { "m": 25, "a": 26, "n": 1 },
+        "tilt": { "m": 0, "a": 2, "n": 1, "p": 0.2 }
+      }
+    },
+    {
+      "id": "marche", "nom": "Marche", "geste": "Déplacer la souris", "duree": 0.62, "boucle": true, "fondu": 0.18,
+      "canaux": {
+        "avgF": { "m": 0, "a": 0.48, "n": 1 }, "avgH": { "m": 0, "a": 0.34, "n": 1, "p": 0.25, "positif": true },
+        "ardF": { "m": 0, "a": 0.48, "n": 1 }, "ardH": { "m": 0, "a": 0.34, "n": 1, "p": 0.25, "positif": true },
+        "avdF": { "m": 0, "a": 0.48, "n": 1, "p": 0.5 }, "avdH": { "m": 0, "a": 0.34, "n": 1, "p": 0.75, "positif": true },
+        "argF": { "m": 0, "a": 0.48, "n": 1, "p": 0.5 }, "argH": { "m": 0, "a": 0.34, "n": 1, "p": 0.75, "positif": true },
+        "haut": { "m": 1.2, "a": 1.4, "n": 2 }, "tangage": { "m": 0, "a": 3, "n": 2 }, "teteZ": { "m": 0, "a": 0.8, "n": 2, "p": 0.4 },
+        "queueHaut": 48, "queueCourbe": 60, "queueBat": { "m": 0, "a": 22, "n": 1 }
+      }
+    },
+    {
+      "id": "course", "nom": "Course", "geste": "Déplacer la souris au loin", "duree": 0.42, "boucle": true, "fondu": 0.16,
+      "canaux": {
+        "avgF": { "m": 0.15, "a": 0.95, "n": 1 }, "avgH": { "m": 0.05, "a": 0.6, "n": 1, "p": 0.25, "positif": true },
+        "avdF": { "m": 0.15, "a": 0.95, "n": 1, "p": 0.92 }, "avdH": { "m": 0.05, "a": 0.6, "n": 1, "p": 0.17, "positif": true },
+        "argF": { "m": -0.1, "a": 0.95, "n": 1, "p": 0.5 }, "argH": { "m": 0.05, "a": 0.6, "n": 1, "p": 0.75, "positif": true },
+        "ardF": { "m": -0.1, "a": 0.95, "n": 1, "p": 0.42 }, "ardH": { "m": 0.05, "a": 0.6, "n": 1, "p": 0.67, "positif": true },
+        "haut": { "m": 5, "a": 5, "n": 1, "p": 0.1 }, "flip": { "m": 0, "a": 7, "n": 1, "p": 0.3 },
+        "teteF": 4, "teteZ": -2, "tangage": { "m": -2, "a": 4, "n": 1 }, "oreilles": 28,
+        "queueHaut": { "m": 16, "a": 12, "n": 1 }, "queueCourbe": 12, "poussiere": 1
+      }
+    },
+    {
+      "id": "patte-gauche", "nom": "Patte gauche", "geste": "Clic gauche", "duree": 0.36, "boucle": false, "fondu": 0.08, "base": "assis",
+      "canaux": { "coupG": [[0, 0], [0.4, 1], [0.55, 1], [1, 0]], "tilt": [[0, 0], [0.4, -9], [1, 0]], "teteF": [[0, 0], [0.4, 3], [1, 0]] }
+    },
+    {
+      "id": "patte-droite", "nom": "Patte droite", "geste": "Clic droit", "duree": 0.36, "boucle": false, "fondu": 0.08, "base": "assis",
+      "canaux": { "coupD": [[0, 0], [0.4, 1], [0.55, 1], [1, 0]], "tilt": [[0, 0], [0.4, 9], [1, 0]], "teteF": [[0, 0], [0.4, 3], [1, 0]] }
+    },
+    {
+      "id": "deux-pattes", "nom": "Deux pattes", "geste": "Clic central", "duree": 0.46, "boucle": false, "fondu": 0.08, "base": "assis",
+      "canaux": {
+        "coupG": [[0, 0], [0.4, 1], [0.6, 1], [1, 0]], "coupD": [[0, 0], [0.4, 1], [0.6, 1], [1, 0]],
+        "teteF": [[0, 0], [0.4, 4], [1, 0]], "haut": [[0, 0], [0.4, 3], [1, 0]]
+      }
+    },
+    {
+      "id": "accroche", "nom": "Accroché", "geste": "Glisser", "duree": 1.1, "boucle": true, "fondu": 0.16,
+      "canaux": {
+        "pendu": 1, "tangage": 8, "oreilles": 8,
+        "argF": { "m": 0, "a": 0.28, "n": 1 }, "ardF": { "m": 0, "a": 0.28, "n": 1, "p": 0.5 },
+        "queueHaut": -62, "queueCourbe": 40, "queueBat": { "m": 0, "a": 24, "n": 1 }
+      }
+    },
+    {
+      "id": "attente", "nom": "Patiente", "geste": "Windows charge", "duree": 2, "boucle": true, "fondu": 0.2, "base": "assis",
+      "canaux": { "indicateur": 1, "tilt": { "m": 0, "a": 5, "n": 1 } }
+    },
+    {
+      "id": "boule", "nom": "Boule", "geste": "Molette", "duree": 0.8, "boucle": true, "fondu": 0.15,
+      "canaux": { "boule": 1, "flip": [[0, 0], [1, -360, "lineaire"]], "yeux": 0, "queueHaut": -70, "queueCourbe": -190, "oreilles": 25 }
+    },
+    {
+      "id": "etourdi", "nom": "Étourdi", "geste": "Secouer fort", "duree": 3.6, "boucle": false, "fondu": 0.2,
+      "canaux": {
+        "assis": [[0, 0.6], [0.08, 0.6], [0.32, 0.2], [0.42, 0], [0.84, 0], [1, 1]],
+        "tour": [[0, 0], [0.34, 720], [1, 720]],
+        "tilt": [[0, 0], [0.1, 14], [0.2, -14], [0.32, 12], [0.44, 0], [1, 0]],
+        "cote": [[0, 0], [0.3, 0], [0.42, -112], [0.47, -100], [0.52, -108], [0.82, -108], [0.95, 0], [1, 0]],
+        "haut": [[0, 0], [0.3, 0], [0.36, 9], [0.43, 0], [1, 0]],
+        "tangage": [[0, 0], [0.3, 0], [0.42, -52], [0.82, -52], [0.95, 0], [1, 0]],
+        "teteZ": [[0, 0], [0.3, 0], [0.42, -13], [0.82, -13], [0.95, 0], [1, 0]], "teteF": [[0, 0], [0.3, 0], [0.42, 9], [0.82, 9], [0.95, 0], [1, 0]],
+        "avgH": [[0, 0], [0.42, 0], [0.5, 0.2], [0.6, 0], [0.7, 0.2], [0.8, 0], [1, 0]],
+        "ardH": [[0, 0], [0.42, 0], [0.5, 0], [0.6, 0.2], [0.7, 0], [0.8, 0.1], [1, 0]],
+        "etourdi": [[0, 0], [0.06, 1], [0.86, 1], [0.93, 0], [1, 0]],
+        "etoiles": [[0, 0], [0.12, 1], [0.88, 1], [1, 0]],
+        "queueHaut": [[0, 20], [0.4, 5], [0.85, 5], [1, 4]], "queueCourbe": 30
+      }
+    },
+    {
+      "id": "ronron", "nom": "Ronronne", "geste": "Secouer doucement", "duree": 2.4, "boucle": false, "fondu": 0.22,
+      "canaux": {
+        "tour": [[0, 0], [0.1, 0], [0.8, 360], [1, 360]],
+        "avgF": { "m": 0, "a": 0.32, "n": 4 }, "avgH": { "m": 0, "a": 0.26, "n": 4, "p": 0.25, "positif": true },
+        "ardF": { "m": 0, "a": 0.32, "n": 4 }, "ardH": { "m": 0, "a": 0.26, "n": 4, "p": 0.25, "positif": true },
+        "avdF": { "m": 0, "a": 0.32, "n": 4, "p": 0.5 }, "avdH": { "m": 0, "a": 0.26, "n": 4, "p": 0.75, "positif": true },
+        "argF": { "m": 0, "a": 0.32, "n": 4, "p": 0.5 }, "argH": { "m": 0, "a": 0.26, "n": 4, "p": 0.75, "positif": true },
+        "haut": { "m": 1, "a": 1, "n": 8 }, "tangage": 8, "tilt": { "m": 0, "a": 6, "n": 2 },
+        "yeux": [[0, 1], [0.1, 0], [0.9, 0], [1, 1]], "coeurs": [[0, 0], [0.12, 1], [0.85, 1], [1, 0]],
+        "queueHaut": 78, "queueCourbe": 25, "queueBat": { "m": 0, "a": 18, "n": 4 }
+      }
+    },
+    {
+      "id": "couche", "nom": "Couché", "geste": "Attendre un peu", "duree": 4, "boucle": true, "fondu": 0.5,
+      "canaux": {
+        "couche": 1, "souffle": { "m": 0, "a": 1, "n": 1 }, "yeux": 0.72, "tangage": { "m": 0, "a": 2, "n": 1 },
+        "queueHaut": -8, "queueCourbe": 8, "queueBat": { "m": 60, "a": 18, "n": 1 }
+      }
+    },
+    {
+      "id": "dort", "nom": "Dort", "geste": "Ne rien faire 8 secondes", "duree": 3.6, "boucle": true, "fondu": 0.6,
+      "canaux": {
+        "couche": 1, "souffle": { "m": 0.4, "a": 1.6, "n": 1 }, "yeux": 0, "teteZ": { "m": -6, "a": 0.7, "n": 1 }, "teteF": -3,
+        "tangage": -7, "tilt": 9, "oreilles": 12,
+        "queueHaut": -8, "queueCourbe": 8, "queueBat": 130, "zzz": 1
+      }
+    },
+    {
+      "id": "reveil", "nom": "S'étire", "geste": "Revenir après la sieste", "duree": 1.15, "boucle": false, "fondu": 0.2,
+      "canaux": {
+        "couche": [[0, 1], [0.25, 0.25], [0.7, 0.1], [1, 0]],
+        "poitrailZ": [[0, 0], [0.3, -0.75], [0.7, -0.85], [1, 0]], "croupeZ": [[0, 0], [0.35, 0.25], [0.7, 0.3], [1, 0]],
+        "avgF": [[0, 0], [0.35, 0.8], [0.7, 0.9], [1, 0]], "avdF": [[0, 0], [0.35, 0.8], [0.7, 0.9], [1, 0]],
+        "argF": [[0, 0], [0.4, -0.25], [1, 0]], "ardF": [[0, 0], [0.4, -0.25], [1, 0]],
+        "tangage": [[0, 0], [0.4, 20], [0.7, 22], [1, 0]], "yeux": [[0, 0], [0.3, 0], [0.75, 0.05], [0.9, 1], [1, 1]],
+        "bouche": [[0, 0], [0.3, 0.2], [0.5, 0.9], [0.7, 0.8], [0.85, 0], [1, 0]],
+        "queueHaut": [[0, 0], [0.4, 80], [1, 45]], "queueCourbe": 40, "oreilles": [[0, 10], [0.5, 30], [1, 0]]
+      }
+    },
+    {
+      "id": "miaule", "nom": "Donne de la voix", "geste": "Touches de volume", "duree": 1.1, "boucle": false, "fondu": 0.12, "base": "assis",
+      "canaux": {
+        "bouche": [[0, 0], [0.15, 1], [0.55, 0.85], [0.75, 0], [1, 0]], "tangage": [[0, 0], [0.2, 12], [0.6, 10], [1, 0]],
+        "bulle": [[0, 0], [0.14, 1.1], [0.22, 1], [0.86, 1], [1, 0]]
+      }
+    },
+    {
+      "id": "bond", "nom": "Bondit", "geste": "Relâcher après un glisser", "duree": 0.72, "boucle": false, "fondu": 0.18,
+      "canaux": {
+        "ecrase": [[0, 0], [0.18, 0.16], [0.34, -0.06], [0.62, 0], [0.74, 0.16], [1, 0]],
+        "haut": [[0, 0], [0.2, 0], [0.46, 30], [0.7, 0], [1, 0]],
+        "flip": [[0, 0], [0.2, 0], [0.34, 12], [0.6, -10], [0.74, 0], [1, 0]],
+        "avgF": [[0, 0], [0.2, 0], [0.45, 0.8], [0.72, 0.2], [1, 0]], "avdF": [[0, 0], [0.2, 0], [0.45, 0.8], [0.72, 0.2], [1, 0]],
+        "avgH": [[0, 0], [0.2, 0], [0.42, 0.5], [0.7, 0], [1, 0]], "avdH": [[0, 0], [0.2, 0], [0.42, 0.5], [0.7, 0], [1, 0]],
+        "argF": [[0, 0], [0.2, 0], [0.42, -0.7], [0.72, 0], [1, 0]], "ardF": [[0, 0], [0.2, 0], [0.42, -0.7], [0.72, 0], [1, 0]],
+        "queueHaut": [[0, 40], [0.4, 10], [0.8, 60], [1, 40]], "queueCourbe": 30, "oreilles": [[0, 0], [0.4, 25], [1, 0]]
+      }
+    }
+  ]
+}

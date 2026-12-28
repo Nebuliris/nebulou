@@ -1,0 +1,29 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "araignee-noire",
+  "nom": "Araignée noire",
+  "famille": "araignees",
+  "auteur": "Chat Curseur",
+  "espece": "araignee",
+  "couleurs": {"pelage": "#2B2833", "clair": "#F4EEF8", "motif": "#E5484D", "yeux": "#E9E4F5"},
+  "corps": {
+    "longueur": 36,
+    "croupe": 23,
+    "poitrail": 12,
+    "pattes": 17,
+    "epaisseur": 3.9,
+    "ecart": 8,
+    "envergure": 58,
+    "genou": 15
+  },
+  "tete": {"rayon": 18.5, "largeur": 1.12, "avant": 9, "haut": 4},
+  "yeux": {"taille": 6.4, "ecart": 24, "hauteur": 8, "pupille": 0.62, "autres": [[55, 20, 2.6], [17, 42, 2.4]]},
+  "motifs": [
+    {"zone": "corps", "type": "tache", "u": 0, "azimut": -28, "rayon": 18},
+    {"zone": "corps", "type": "tache", "u": 0, "azimut": 28, "rayon": 18},
+    {"zone": "corps", "type": "tache", "u": 0, "azimut": 0, "rayon": 14}
+  ],
+  "crochets": 5,
+  "cri": {"texte": "Tic tic", "type": "tic", "hauteur": 1}
+}

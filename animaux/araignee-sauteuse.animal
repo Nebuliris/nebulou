@@ -1,0 +1,35 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "araignee-sauteuse",
+  "nom": "Araignée sauteuse",
+  "famille": "araignees",
+  "auteur": "Chat Curseur",
+  "espece": "araignee",
+  "couleurs": {
+    "pelage": "#8C6BB1",
+    "tete": "#9C7CC2",
+    "clair": "#F1E6FA",
+    "motif": "#F1E6FA",
+    "pattes": "#F1E6FA",
+    "yeux": "#17171B"
+  },
+  "corps": {
+    "longueur": 30,
+    "croupe": 17,
+    "poitrail": 14,
+    "pattes": 11,
+    "epaisseur": 5.2,
+    "ecart": 8,
+    "envergure": 37,
+    "genou": 12
+  },
+  "tete": {"rayon": 22, "largeur": 1.16, "avant": 9, "haut": 11},
+  "yeux": {"taille": 8, "ecart": 23, "hauteur": 0, "cercle": false, "autres": [[56, 10, 3.9]]},
+  "motifs": [
+    {"zone": "corps", "type": "rayures", "nombre": 2, "angle": 70, "epaisseur": 4},
+    {"zone": "tete", "type": "tache", "elevation": 56, "rayon": 17}
+  ],
+  "crochets": 4,
+  "cri": {"texte": "Tictac", "type": "tic", "hauteur": 1.4}
+}

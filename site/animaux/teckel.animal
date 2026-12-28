@@ -1,0 +1,26 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "teckel",
+  "nom": "Teckel",
+  "famille": "chiens",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {
+    "pelage": "#5A3322",
+    "clair": "#D98F4E",
+    "oreilles": "#3F2217",
+    "pattes": "#D98F4E",
+    "yeux": "#1E1310",
+    "nez": "#17110F"
+  },
+  "corps": {"longueur": 58, "croupe": 13.5, "poitrail": 14.5, "pattes": 8, "epaisseur": 5.4, "ecart": 8},
+  "tete": {"rayon": 18.5, "largeur": 1.04, "avant": 14, "haut": 21},
+  "museau": {"taille": 8, "saillie": 11, "elevation": -16, "largeur": 1.05, "nez": 3.6},
+  "yeux": {"taille": 4.4, "ecart": 29, "hauteur": 12, "cercle": false},
+  "oreilles": {"forme": "tombantes", "taille": 7, "longueur": 20, "elevation": 30, "ouverture": 0.25},
+  "queue": {"forme": "fine", "longueur": 34, "epaisseur": 3.8, "pointe": 0.6},
+  "ventre": 44,
+  "motifs": [{"zone": "tete", "type": "tache", "azimut": 20, "elevation": 33, "rayon": 8, "couleur": "#D98F4E"}],
+  "cri": {"texte": "Waf !", "type": "ouaf", "hauteur": 1.35}
+}

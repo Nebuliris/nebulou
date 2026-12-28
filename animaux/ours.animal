@@ -1,0 +1,17 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "ours",
+  "nom": "Ours",
+  "famille": "sauvages",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {"pelage": "#80522F", "clair": "#DDB98F", "interieur": "#C08A62", "yeux": "#1E1310", "nez": "#1E1412"},
+  "corps": {"longueur": 38, "croupe": 20, "poitrail": 19, "pattes": 15, "epaisseur": 8, "ecart": 11},
+  "tete": {"rayon": 23, "largeur": 1.12, "avant": 11, "haut": 19},
+  "museau": {"taille": 10, "saillie": 6, "elevation": -20, "largeur": 1.2, "nez": 4.2},
+  "yeux": {"taille": 4.2, "ecart": 25, "hauteur": 9, "cercle": false},
+  "oreilles": {"forme": "rondes", "taille": 7.8, "longueur": 5, "elevation": 44, "ouverture": 0.6},
+  "queue": {"forme": "courte", "longueur": 6, "epaisseur": 6},
+  "cri": {"texte": "Grrou", "type": "grr", "hauteur": 0.75}
+}

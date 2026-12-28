@@ -1,0 +1,18 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "chat-noir",
+  "nom": "Chat noir",
+  "famille": "chats",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "corps": {"longueur": 40, "croupe": 16, "poitrail": 14.5, "pattes": 17, "epaisseur": 5.4, "ecart": 8.5},
+  "tete": {"rayon": 22.5, "largeur": 1.13, "avant": 11, "haut": 21},
+  "museau": {"taille": 7.5, "saillie": 1.5, "elevation": -24, "largeur": 1.45, "nez": 2.5},
+  "yeux": {"taille": 6.4, "ecart": 27, "hauteur": 3, "pupille": 0.6, "fente": 0.86},
+  "oreilles": {"forme": "pointues", "taille": 9, "longueur": 18, "elevation": 48, "ouverture": 0.36},
+  "queue": {"forme": "fine", "longueur": 50, "epaisseur": 4.4, "pointe": 0.2},
+  "moustaches": true,
+  "cri": {"texte": "Miaou", "type": "miaou", "hauteur": 1},
+  "couleurs": {"pelage": "#2A2A33", "clair": "#454552", "yeux": "#F2B632", "nez": "#F08A96"}
+}

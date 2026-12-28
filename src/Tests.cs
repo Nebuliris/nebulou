@@ -1,84 +1,145 @@
 using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
+// Contrôles intégrés : ChatCurseur.exe --test resultat.txt, --parite formes.txt ou --planche poses.png
 static class Tests
 {
-    // Image carrée de l'animal assis (icône, vignettes)
-    public static BitmapSource Portrait(Settings s, int px)
+    static StringBuilder log; static int echecs;
+    static void Verifier(string nom, bool ok) { log.AppendLine((ok ? "OK     " : "ECHEC  ") + nom); if (!ok) echecs++; }
+    static string Refus(string json) { try { Animal.Analyser(json); return null; } catch (FichierInvalide e) { return e.Message; } }
+
+    // Milieu de la forme visible, en pixels (0,5 = centre du premier pixel)
+    static double[] Centre(Bitmap b)
     {
-        var v = new DrawingVisual();
-        using (var dc = v.RenderOpen())
-        {
-            double k = px / 132.0;
-            dc.PushTransform(new MatrixTransform(k, 0, 0, k, px * 0.55, px * 0.95));
-            new PetRenderer().Draw(dc, s, new Engine { Time = 1 });
-        }
-        var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32);
-        b.Render(v); b.Freeze();
-        return b;
+        double l = 1e9, t = 1e9, r = -1, d = -1;
+        for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) if (b.GetPixel(x, y).A > 60) { l = Math.Min(l, x); r = Math.Max(r, x + 1); t = Math.Min(t, y); d = Math.Max(d, y + 1); }
+        return new[] { (l + r) / 2, (t + d) / 2 };
     }
 
-    // Planche de contrôle : tous les animaux dans toutes les poses
-    public static void Sheet(string path)
+    public static int Lancer(string chemin)
     {
-        const double cw = 190, ch = 165;
-        var v = new DrawingVisual();
-        int rows = Species.All.Length;
-        using (var dc = v.RenderOpen())
+        log = new StringBuilder(); echecs = 0; Settings.Dossier = Path.Combine(Path.GetTempPath(), "ChatCurseurTest" + Guid.NewGuid().ToString("N"));
+        Menagerie.Charger(); Verifier("16 animaux intégrés", Menagerie.Tous.Count == 16); Verifier("16 animations", Bib.Liste.Count == 16);
+
+        // Repère : le pixel de clic est au centre du dessin, aux trois échelles d'affichage
+        foreach (int c in new[] { 32, 40, 48 }) foreach (int genre in new[] { 0, 1 })
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(120, 160, 170)), null, new Rect(0, 0, cw * 8, ch * rows));
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < 8; c++)
-                {
-                    var e = new Engine { Time = 1.2, Phase = 1, AimX = 55, AimY = -40, SleepFor = 5, RollAngle = 40, Swing = 15 };
-                    e.Pose = new[] { Pose.Sit, Pose.Walk, Pose.Sit, Pose.Roll, Pose.Hold, Pose.Dizzy, Pose.Dizzy, Pose.Sleep }[c];
-                    if (c == 2) e.SwatLeft = 0.15;
-                    if (c == 5) e.DizzyLeft = Engine.DizzyTime - 0.5;
-                    if (c == 6) e.DizzyLeft = 1;
-                    dc.PushTransform(new TranslateTransform(cw * c + 85, ch * r + 140));
-                    new PetRenderer().Draw(dc, new Settings { Animal = Species.All[r].Name }, e);
-                    dc.Pop();
-                }
+            bool ok = true;
+            for (double t = 0.4; t <= 2; t += 0.1) { int n = Native.CoteRepere(c, t); using (var b = Native.DessinerRepere(n, genre, "#F2674A", "#FFFFFF")) { var m = Centre(b); ok &= n % 2 == 1 && Math.Abs(m[0] - n / 2 - 0.5) <= 0.5 && Math.Abs(m[1] - n / 2 - 0.5) <= 0.5; } }
+            Verifier("clic au centre du repère, échelle " + c * 100 / 32 + " %, " + (genre == 0 ? "patte" : "point"), ok);
         }
-        var b = new RenderTargetBitmap((int)(cw * 8), (int)(ch * rows), 96, 96, PixelFormats.Pbgra32);
-        b.Render(v);
-        var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(b));
-        using (var f = File.Create(path)) enc.Save(f);
+        IntPtr cur = Native.CreerCurseur(new Settings()); Native.ICONINFO i; Native.GetIconInfo(cur, out i); int cote = Native.CoteRepere(Native.GetSystemMetrics(13), 0.8);
+        Verifier("point actif du vrai curseur Windows", i.xHot == cote / 2 && i.yHot == cote / 2 && !i.fIcon); Native.DeleteObject(i.mask); Native.DeleteObject(i.color); Native.DestroyIcon(cur);
+
+        // Fichiers abîmés : un message, jamais un plantage
+        string bon = Bib.Ressource("renard.animal"); Verifier("fichier correct accepté", Refus(bon) == null);
+        Verifier("vide", Refus("") != null); Verifier("tronqué", Refus(bon.Substring(0, bon.Length / 2)) != null); Verifier("autre JSON", Refus("{\"a\":1}") != null); Verifier("liste", Refus("[1,2]") != null);
+        Verifier("couleur fausse", (Refus(bon.Replace("#E2642B", "rouge")) ?? "").Contains("couleurs.pelage")); Verifier("nombre géant", (Refus(bon.Replace("\"longueur\": 42", "\"longueur\": 1e300")) ?? "").Contains("corps.longueur"));
+        Verifier("texte à la place d'un nombre", Refus(bon.Replace("\"longueur\": 42", "\"longueur\": \"42\"")) != null); Verifier("id dangereux", Refus(bon.Replace("\"id\": \"renard\"", "\"id\": \"../../x\"")) != null);
+        Verifier("version future", (Refus(bon.Replace("\"version\": 1", "\"version\": 2")) ?? "").Contains("récente"));
+        var alea = new Random(7); int autres = 0;
+        for (int k = 0; k < 4000; k++)
+        {
+            var c = bon.ToCharArray(); for (int j = alea.Next(1, 6); j > 0; j--) c[alea.Next(c.Length)] = (char)alea.Next(32, 126);
+            try { var a = Animal.Analyser(new string(c)); new Rig().Construire(a, new Acteur(a).Pose, 45, new OptionsRig()); } catch (FichierInvalide) { } catch (Exception e) { if (autres++ == 0) log.AppendLine(e.ToString()); }
+        }
+        Verifier("4 000 fichiers abîmés au hasard", autres == 0);
+
+        // Ajout, rechargement et retrait d'un animal
+        string f = Path.Combine(Path.GetTempPath(), "essai.animal"); File.WriteAllText(f, bon.Replace("\"id\": \"renard\"", "\"id\": \"mon-renard\""));
+        var ajout = Menagerie.Ajouter(f); Menagerie.Charger(); Verifier("animal ajouté puis retrouvé au redémarrage", Menagerie.Trouver("mon-renard").Ajoute && Menagerie.Tous.Count == 17);
+        Menagerie.Retirer(Menagerie.Trouver("mon-renard")); Menagerie.Charger(); Verifier("animal retiré", Menagerie.Tous.Count == 16); File.Delete(f);
+        string msg = null; File.WriteAllBytes(f, new byte[] { 0x50, 0x4B, 3, 4, 0xFF, 0xFE, 0, 0 }); try { Menagerie.Ajouter(f); } catch (FichierInvalide e) { msg = e.Message; } Verifier("fichier binaire refusé", msg != null); File.Delete(f);
+
+        // Réglages
+        var s = new Settings { Taille = 1.35, Animal = "ours", Boule = false }; s.Enregistrer(); var s2 = Settings.Charger(); Verifier("réglages relus", s2.Taille == 1.35 && s2.Animal == "ours" && !s2.Boule);
+        File.WriteAllText(Path.Combine(Settings.Dossier, "reglages.txt"), "Taille=abc\r\nContourColor=xx\r\nVolume=99\r\nn'importe quoi"); s2 = Settings.Charger(); Verifier("réglages abîmés ignorés", s2.Taille == 0.8 && s2.ContourColor == "#FFFFFF" && s2.Volume == 1);
+
+        // Deux écrans d'échelles différentes : l'animal rejoint toujours la souris
+        var jeu = new Comportement(Menagerie.Tous[0]); s = new Settings(); var g = new Entree { X = 900, Y = 500, Droite = 1920, BasEcran = 1080 }; for (int k = 0; k < 200; k++) jeu.Pas(1 / 60.0, g, 0.8, s);
+        g = new Entree { X = -2000, Y = -300, Gauche = -2560, Haut = -400, Droite = 0, BasEcran = 1040 }; for (int k = 0; k < 200; k++) jeu.Pas(1 / 60.0, g, 1.2, s);
+        Verifier("passe d'un écran à l'autre", Math.Abs(jeu.X - g.X) < 80 && jeu.Y > -400 && jeu.Y < 1040);
+
+        try { Directory.Delete(Settings.Dossier, true); } catch (IOException) { }
+        File.WriteAllText(chemin, log.ToString(), Encoding.UTF8);
+        return echecs;
     }
 
-    static StringBuilder log; static int failed;
-    static void Check(string name, bool ok) { log.AppendLine((ok ? "OK     " : "ECHEC  ") + name); if (!ok) failed++; }
-
-    static PetInput At(double x, double y) { return new PetInput { X = x, Y = y, Right = 1920, Bottom = 1080 }; }
-    static void Wait(Engine e, Settings s, PetInput i, double sec) { for (double t = 0; t < sec; t += 0.016) e.Step(0.016, i, 1, s); }
-
-    public static int Run(string path)
+    /* ---------- Parité avec le moteur du site ---------- */
+    static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    static void Ecrire(TextWriter w, Rig r)
     {
-        log = new StringBuilder(); failed = 0;
-        var s = new Settings(); var e = new Engine();
-        Wait(e, s, At(500, 500), 0.5); Check("assis au départ", e.Pose == Pose.Sit);
-        Wait(e, s, At(1200, 700), 0.1); Check("marche vers la souris", e.Pose == Pose.Walk && e.Facing == 1);
-        Wait(e, s, At(1200, 700), 3); Check("arrive à côté et s'assied", e.Pose == Pose.Sit && Math.Abs(e.X - 1145) < 5 && Math.Abs(e.Y - 740) < 5);
-        var i = At(1200, 700); i.Clicks = 1; e.Step(0.016, i, 1, s); Check("coup de patte au clic", e.SwatLeft > 0);
-        i = At(1200, 700); i.Wheel = -1; e.Step(0.016, i, 1, s); Check("roule à la molette", e.Pose == Pose.Roll);
-        Wait(e, s, At(1200, 700), 1); Check("se relève après la molette", e.Pose == Pose.Sit);
-        i = At(1200, 700); i.Down = true; e.Step(0.016, i, 1, s); i.X = 1260; e.Step(0.016, i, 1, s);
-        Check("s'accroche au glisser", e.Pose == Pose.Hold && e.X == 1260);
-        Wait(e, s, At(1260, 700), 2); Check("lâche prise", e.Pose == Pose.Sit);
-        Wait(e, s, At(1260, 700), 9); Check("s'endort", e.Pose == Pose.Sleep);
-        Wait(e, s, At(1262, 700), 0.02); Check("se réveille", e.Pose == Pose.Sit);
-        for (int k = 0; k < 9; k++) Wait(e, s, At(1262 + (k % 2) * 200, 700), 0.08);
-        Check("étourdi si on secoue", e.Pose == Pose.Dizzy);
-        Wait(e, s, At(1262, 700), 5); Check("se remet", e.Pose == Pose.Sit);
-        Wait(e, s, At(0, 0), 4); Check("reste visible en haut à gauche", e.X >= 35 && e.Y >= 100);
-        Wait(e, s, At(1919, 1079), 4); Check("reste visible en bas à droite", e.X <= 1885 && e.Y <= 1080);
-        s.Sleep = false; Wait(e, s, At(900, 500), 20); Check("sommeil désactivable", e.Pose == Pose.Sit);
-        File.WriteAllText(path, log.ToString());
-        return failed;
+        double a = 0, b = 0; int c = 0, n = 0;
+        foreach (var l in new[] { r.Formes, r.Effets }) foreach (var f in l)
+        {
+            n++; c = (c * 31 + f.C + (int)f.G) % 1000003; double k = n;
+            if (f.Pts != null) { foreach (var p in f.Pts) a += p * k; b += f.Largeur * k; } else { a += (f.X1 + f.Y1 * 2 + f.R1 * 3) * k; b += (f.X2 + f.Y2 * 2 + f.R2 * 3 + f.Angle) * k; }
+            b += f.Alpha * k;
+        }
+        w.WriteLine(string.Format(Inv, "{0} {1} {2:F4} {3:F4}", n, c, a, b));
+    }
+    public static void Parite(string chemin)
+    {
+        Menagerie.Charger(); var rig = new Rig();
+        using (var w = new StreamWriter(chemin))
+        {
+            foreach (var A in Menagerie.Tous) foreach (var an in Bib.Liste) for (int d = 0; d < 8; d++)
+            {
+                var a = new Acteur(A); a.Cap = a.CapCible = d * 45 + 3; if (an.Base != null) a.Reagir(an.Id); else a.Jouer(an.Id);
+                for (int k = 0; k < 24; k++) { a.Avancer(an.Duree / 20); if (k % 4 == 3) { rig.Construire(A, a.Pose, a.Cap, new OptionsRig { Temps = a.Temps }); Ecrire(w, rig); } }
+            }
+            // Un scénario de souris complet
+            var jeu = new Comportement(Menagerie.Tous[0]); var s = new Settings();
+            for (int k = 0; k < 4200; k++)
+            {
+                double t = k / 60.0; var e = new Entree { X = 960, Y = 540, Droite = 1920, BasEcran = 1080 };
+                if (t < 12) { e.X = 960 + 700 * Math.Sin(t * 1.1); e.Y = 540 + 400 * Math.Cos(t * 1.7); }
+                else if (t < 14) e.X = 960 + 130 * (k / 5 % 2);
+                else if (t > 20 && t < 23) e.X = 960 + 60 * Math.Abs((t * 2) % 2 - 1);
+                else if (t > 27 && t < 29) { e.Bas = true; e.X = 960 + (t - 27) * 200; }
+                else if (t > 31 && t < 32) e.Molette = k % 6 == 0 ? -1 : 0;
+                e.ClicG = k == 2050; e.ClicD = k == 2100; e.ClicM = k == 2150; e.Volume = k == 2220; e.Attente = t > 40 && t < 43;
+                jeu.Pas(1 / 60.0, e, 1.25, s);
+                if (k % 10 == 0) { rig.Construire(jeu.Acteur.Animal, jeu.Acteur.Pose, jeu.Acteur.Cap, new OptionsRig { Temps = jeu.Acteur.Temps, Visee = true, ViseeX = jeu.ViseeX, ViseeY = jeu.ViseeY, RegardLacet = jeu.Regard }); w.Write(jeu.Acteur.Id + string.Format(Inv, " {0:F3} {1:F3} ", jeu.X, jeu.Y)); Ecrire(w, rig); }
+            }
+        }
+    }
+
+    // Tous les animaux dans toutes les animations
+    public static void Planche(string chemin)
+    {
+        Menagerie.Charger(); const int cw = 170, ch = 165; var rig = new Rig(); double[] t = { .3, .1, .25, .45, .45, .45, .3, .3, .1, .6, .3, .3, .3, .5, .35, .45 };
+        using (var b = new Bitmap(cw * 16, ch * 16, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b)) using (var p = new Peintre())
+        {
+            g.Clear(Color.FromArgb(120, 160, 170));
+            for (int r = 0; r < 16; r++) for (int c = 0; c < 16; c++)
+            {
+                var a = Menagerie.Tous[r]; var pose = new double[Canal.N]; Bib.Echantillonner(Bib.Liste[c], t[c], a, pose, false); rig.Construire(a, pose, 45, new OptionsRig { Temps = 0.8 });
+                g.ResetTransform(); g.TranslateTransform(cw * c + cw / 2, ch * r + ch * 0.86f); p.Peindre(g, rig, 0xFFFFFF, 3, true);
+            }
+            b.Save(chemin, ImageFormat.Png);
+        }
+    }
+    // Icône de l'application
+    public static void Icone(string chemin)
+    {
+        Menagerie.Charger(); int[] tailles = { 16, 24, 32, 48, 64, 256 }; var pngs = new byte[tailles.Length][]; var rig = new Rig(); var a = Menagerie.Tous[0];
+        var pose = new double[Canal.N]; Bib.Echantillonner(Bib.Trouver("assis"), 0, a, pose, false); rig.Construire(a, pose, 90, new OptionsRig { Temps = 1 });
+        for (int i = 0; i < tailles.Length; i++) using (var b = new Bitmap(tailles[i], tailles[i], PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b)) using (var p = new Peintre()) using (var m = new MemoryStream())
+        {
+            float n = tailles[i], e = n / 72f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            using (var f = new SolidBrush(Color.FromArgb(0xF2, 0x67, 0x4A))) using (var c = new System.Drawing.Drawing2D.GraphicsPath()) { c.AddEllipse(0, 0, n, n); g.FillPath(f, c); g.SetClip(c); }
+            g.TranslateTransform(n / 2, n * 1.36f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 2.6, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
+        }
+        using (var w = new BinaryWriter(File.Create(chemin)))
+        {
+            w.Write((short)0); w.Write((short)1); w.Write((short)tailles.Length); int pos = 6 + 16 * tailles.Length;
+            for (int i = 0; i < tailles.Length; i++) { w.Write((byte)(tailles[i] & 255)); w.Write((byte)(tailles[i] & 255)); w.Write((short)0); w.Write((short)1); w.Write((short)32); w.Write(pngs[i].Length); w.Write(pos); pos += pngs[i].Length; }
+            foreach (var x in pngs) w.Write(x);
+        }
     }
 }

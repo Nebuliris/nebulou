@@ -1,176 +1,116 @@
 using System;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Chat Curseur")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyProduct("Chat Curseur")]
+[assembly: AssemblyDescription("Un animal animé qui accompagne le pointeur")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
-class PetWindow : Window
+// Le raccourci marche/arrêt, reçu depuis n'importe quel logiciel
+class Raccourci
 {
-    const uint NoActivate = 0x10, NoSize = 1, NoMove = 2;
-    static readonly IntPtr TopMost = new IntPtr(-1);
-    public readonly Settings S;
-    public bool HotkeyOk, CaptureHidden;
-    public event Action PausedChanged;
-    public bool Paused { get; private set; }
-
-    readonly PetElement pet = new PetElement();
-    readonly Stopwatch clock = Stopwatch.StartNew();
-    IntPtr hwnd; double dpi = 1, last, lastTop; bool fast;
-
-    public PetWindow(Settings s)
+    readonly HwndSource source = new HwndSource(new HwndSourceParameters("Chat Curseur (raccourci)") { ParentWindow = new IntPtr(-3) });
+    public Action Presse; public bool Actif;
+    public Raccourci() { source.AddHook(delegate(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool pris) { if (msg == 0x312 && Presse != null) { pris = true; Presse(); } return IntPtr.Zero; }); }
+    public bool Poser(int modif, int touche)
     {
-        S = s; pet.Settings = s; Content = pet;
-        Title = "Chat Curseur"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = null;
-        ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; IsHitTestVisible = false;
-        Left = Top = -5000;
-        pet.Engine.Sound = delegate(string n) { if (S.Sound) Sounds.Play(n, S.Volume); };
+        Native.UnregisterHotKey(source.Handle, 1);
+        return Actif = Native.RegisterHotKey(source.Handle, 1, (uint)modif | 0x4000, (uint)touche); // 0x4000 : pas de répétition
     }
-
-    protected override void OnSourceInitialized(EventArgs e)
+    public void Oter() { Native.UnregisterHotKey(source.Handle, 1); Actif = false; }
+    public static string Nom(int modif, int touche)
     {
-        base.OnSourceInitialized(e);
-        hwnd = new WindowInteropHelper(this).Handle;
-        // Traversée par les clics, jamais active, absente d'Alt+Tab
-        Native.SetWindowLong(hwnd, -20, Native.GetWindowLong(hwnd, -20) | 0x20 | 0x80 | 0x08000000);
-        var src = HwndSource.FromHwnd(hwnd);
-        dpi = src.CompositionTarget.TransformToDevice.M11;
-        src.AddHook(WndProc);
-        HotkeyOk = Native.RegisterHotKey(hwnd, 1, 0x4003, 0x43); // Ctrl+Alt+C
-        Native.StartMouseHook();
-        Apply();
-        // Au repos, un minuteur lent suffit ; en mouvement, on suit la fréquence de l'écran.
-        var idle = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render);
-        idle.Interval = TimeSpan.FromMilliseconds(50);
-        idle.Tick += delegate { if (!fast) Frame(null, null); };
-        idle.Start();
+        string t = ((Forms.Keys)touche).ToString();
+        if (t.Length == 2 && t[0] == 'D') t = t.Substring(1);
+        return ((modif & 2) != 0 ? "Ctrl + " : "") + ((modif & 1) != 0 ? "Alt + " : "") + ((modif & 4) != 0 ? "Maj + " : "") + ((modif & 8) != 0 ? "Win + " : "") + t;
     }
+}
 
-    public void Apply()
+static class Demarrage
+{
+    const string Cle = @"Software\Microsoft\Windows\CurrentVersion\Run", Nom = "ChatCurseur";
+    static string Commande { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --discret"; } }
+    public static bool Actif
     {
-        pet.Zoom = S.Size; Width = PetElement.W * S.Size; Height = PetElement.H * S.Size;
-        CaptureHidden = Native.SetWindowDisplayAffinity(hwnd, S.ShowInCapture ? 0u : 0x11u) && !S.ShowInCapture;
-        if (!Paused) Native.SetMarker(S);
-        pet.InvalidateVisual();
+        get { using (var k = Registry.CurrentUser.OpenSubKey(Cle)) return k != null && k.GetValue(Nom) != null; }
+        set { using (var k = Registry.CurrentUser.CreateSubKey(Cle)) if (value) k.SetValue(Nom, Commande); else k.DeleteValue(Nom, false); }
     }
-
-    public void TogglePause()
-    {
-        Paused = !Paused;
-        if (Paused) { Hide(); Native.RestoreCursors(); }
-        else { Native.TakeClicks(); Native.TakeWheel(); last = clock.Elapsed.TotalSeconds; Show(); Native.SetMarker(S); }
-        if (PausedChanged != null) PausedChanged();
-    }
-
-    IntPtr WndProc(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
-    {
-        if (msg == 0x312) { TogglePause(); handled = true; }
-        return IntPtr.Zero;
-    }
-
-    void Frame(object o, EventArgs a)
-    {
-        if (Paused) return;
-        double now = clock.Elapsed.TotalSeconds, dt = Math.Min(0.05, now - last);
-        if (dt < 0.013) return; // environ 60 images/s, même sur un écran 144 Hz
-        Native.POINT p;
-        if (!Native.GetCursorPos(out p)) return; // écran verrouillé
-        last = now;
-        var b = Forms.Screen.FromPoint(new System.Drawing.Point(p.X, p.Y)).Bounds;
-        double scale = S.Size * dpi;
-        var e = pet.Engine;
-        e.Step(dt, new PetInput
-        {
-            X = p.X, Y = p.Y, Clicks = Native.TakeClicks(), Wheel = Native.TakeWheel(),
-            Down = Native.GetAsyncKeyState(1) < 0, Left = b.Left, Top = b.Top, Right = b.Right, Bottom = b.Bottom
-        }, scale, S);
-
-        uint flags = NoActivate | NoSize;
-        if (now - lastTop > 1) lastTop = now; else flags |= 4; // repasse au premier plan chaque seconde
-        Native.SetWindowPos(hwnd, TopMost, (int)Math.Round(e.X - PetElement.GX * scale), (int)Math.Round(e.Y - PetElement.GY * scale), 0, 0, flags);
-
-        bool calm = (e.Pose == Pose.Sit || e.Pose == Pose.Sleep) && e.SwatLeft <= 0;
-        pet.InvalidateVisual();
-        if (calm == fast)
-        {
-            fast = !calm;
-            if (fast) CompositionTarget.Rendering += Frame; else CompositionTarget.Rendering -= Frame;
-        }
-    }
+    public static void Actualiser() { if (Actif) Actif = true; } // suit l'application si on l'a déplacée
 }
 
 static class Program
 {
+    public static Settings S; public static Familier Animal; public static Raccourci Raccourci;
+
     [STAThread]
     static int Main(string[] args)
     {
-        if (args.Length == 2 && args[0] == "--watch")
+        int d = Array.IndexOf(args, "--donnees"); // dossier de réglages à part, pour les essais
+        if (d >= 0 && d + 1 < args.Length) Settings.Dossier = Path.GetFullPath(args[d + 1]);
+        if (args.Length == 2 && args[0] == "--garde") { Lancer("--veille " + int.Parse(args[1])); return 0; }
+        if (args.Length == 2 && args[0] == "--veille")
         {
-            // Gardien : rend le pointeur normal même si l'application est tuée
+            // Gardien : rend le pointeur normal même si l'application est arrêtée de force
             try { Process.GetProcessById(int.Parse(args[1])).WaitForExit(); } catch (ArgumentException) { }
-            Native.RestoreCursors();
+            Native.RendrePointeurs();
             return 0;
         }
-        if (args.Length == 2 && args[0] == "--planche") { Tests.Sheet(args[1]); return 0; }
-        if (args.Length == 2 && args[0] == "--test") return Tests.Run(args[1]);
+        if (args.Length >= 2 && args[0] == "--test") return Tests.Lancer(args[1]);
+        if (args.Length >= 2 && args[0] == "--parite") { Tests.Parite(args[1]); return 0; }
+        if (args.Length >= 2 && args[0] == "--icone") { Tests.Icone(args[1]); return 0; }
+        if (args.Length >= 2 && args[0] == "--planche") { Tests.Planche(args[1]); return 0; }
 
-        bool first;
-        using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "ChatCurseur.OuvrirReglages", out first))
+        bool premier;
+        using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "ChatCurseur.Ouvrir", out premier))
         {
-            if (!first) { signal.Set(); return 0; } // déjà lancé : on ouvre ses réglages
-            Run(signal);
+            if (!premier) { signal.Set(); return 0; } // déjà lancé : on ouvre sa fenêtre
+            Demarrer(signal, Array.IndexOf(args, "--discret") >= 0);
         }
         return 0;
     }
+    static Process Lancer(string a) { return Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, a) { UseShellExecute = false }); }
 
-    static void Run(EventWaitHandle signal)
+    static void Demarrer(EventWaitHandle signal, bool discret)
     {
-        bool isNew = !Settings.Exists;
-        var s = Settings.Load();
+        // Le gardien est lancé par un intermédiaire : il survit donc à l'arrêt de l'application et de ses enfants
+        Lancer("--garde " + Process.GetCurrentProcess().Id);
+        Menagerie.Charger();
+        S = Settings.Charger(); S.Animal = Menagerie.Trouver(S.Animal).Id;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var self = Process.GetCurrentProcess();
-        Process.Start(new ProcessStartInfo(self.MainModule.FileName, "--watch " + self.Id) { UseShellExecute = false });
+        try { Demarrage.Actualiser(); } catch (UnauthorizedAccessException) { }
+        Raccourci = new Raccourci(); Raccourci.Poser(S.RaccourciModif, S.RaccourciTouche);
+        Animal = new Familier(S, Menagerie.Trouver(S.Animal));
+        Raccourci.Presse = delegate { Animal.Pause = !Animal.Pause; };
 
-        var pet = new PetWindow(s);
-        pet.Show();
-        SettingsWindow win = null;
-        Action open = delegate
+        Fenetre f = null;
+        Action ouvrir = delegate
         {
-            if (win == null) { win = new SettingsWindow(pet); win.Closed += delegate { win = null; }; win.Show(); }
-            if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal;
-            win.Activate();
+            if (f == null) { f = new Fenetre(); f.W.Closed += delegate { f = null; }; f.W.Show(); }
+            if (f.W.WindowState == WindowState.Minimized) f.W.WindowState = WindowState.Normal;
+            f.W.Activate();
         };
-
-        var tray = new Forms.NotifyIcon { Icon = MakeIcon(), Text = "Chat Curseur", Visible = true };
+        var icone = new Forms.NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Chat Curseur", Visible = true };
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Réglages", null, delegate { open(); });
-        var pause = menu.Items.Add("Mettre en pause", null, delegate { pet.TogglePause(); });
+        menu.Items.Add("Ouvrir Chat Curseur", null, delegate { ouvrir(); });
+        var pause = menu.Items.Add("Mettre en pause", null, delegate { Animal.Pause = !Animal.Pause; });
         menu.Items.Add("Quitter", null, delegate { app.Shutdown(); });
-        tray.ContextMenuStrip = menu;
-        tray.DoubleClick += delegate { open(); };
-        pet.PausedChanged += delegate { pause.Text = pet.Paused ? "Reprendre" : "Mettre en pause"; };
+        icone.ContextMenuStrip = menu; icone.DoubleClick += delegate { ouvrir(); };
+        Animal.PauseChangee += delegate { app.Dispatcher.BeginInvoke(new Action(delegate { pause.Text = Animal.Pause ? "Reprendre" : "Mettre en pause"; if (f != null) f.EtatChange(); })); };
+        ThreadPool.RegisterWaitForSingleObject(signal, delegate { app.Dispatcher.BeginInvoke(ouvrir); }, null, -1, false);
+        SystemEvents.DisplaySettingsChanged += delegate { Animal.Appliquer(S, Menagerie.Trouver(S.Animal), true); };
 
-        ThreadPool.RegisterWaitForSingleObject(signal, delegate { app.Dispatcher.BeginInvoke(open); }, null, -1, false);
-        if (isNew) { s.Save(); open(); }
+        if (!discret) ouvrir();
         try { app.Run(); }
-        finally { tray.Dispose(); Native.RestoreCursors(); }
-    }
-
-    static System.Drawing.Icon MakeIcon()
-    {
-        using (var ms = new MemoryStream())
-        {
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(Tests.Portrait(new Settings { OutlineWidth = 4 }, 32)));
-            enc.Save(ms);
-            using (var b = new System.Drawing.Bitmap(ms)) return System.Drawing.Icon.FromHandle(b.GetHicon());
-        }
+        finally { S.Enregistrer(); icone.Dispose(); Animal.Arreter(); Raccourci.Oter(); Native.RendrePointeurs(); }
     }
 }

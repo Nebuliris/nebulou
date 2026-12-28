@@ -1,0 +1,26 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "souris",
+  "nom": "Souris",
+  "famille": "petits",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {
+    "pelage": "#A3ACB8",
+    "clair": "#EEF0F3",
+    "queue": "#E8A5A8",
+    "pattes": "#E8A5A8",
+    "yeux": "#22222A",
+    "nez": "#EE8F99"
+  },
+  "corps": {"longueur": 30, "croupe": 16.5, "poitrail": 13, "pattes": 8, "epaisseur": 4.4, "ecart": 8, "chaussette": 0.2},
+  "tete": {"rayon": 19.5, "largeur": 1.06, "avant": 11, "haut": 17},
+  "museau": {"taille": 6.6, "saillie": 7, "elevation": -16, "largeur": 1.1, "nez": 3},
+  "yeux": {"taille": 4.6, "ecart": 30, "hauteur": 7, "cercle": false},
+  "oreilles": {"forme": "rondes", "taille": 13.5, "longueur": 9, "elevation": 42, "ouverture": 0.8},
+  "queue": {"forme": "fine", "longueur": 56, "epaisseur": 2.4, "pointe": 0.35},
+  "ventre": 44,
+  "moustaches": true,
+  "cri": {"texte": "Couic", "type": "couic", "hauteur": 1.2}
+}

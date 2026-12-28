@@ -1,0 +1,25 @@
+{
+  "format": "chat-curseur/animal",
+  "version": 1,
+  "id": "carlin",
+  "nom": "Carlin",
+  "famille": "chiens",
+  "auteur": "Chat Curseur",
+  "espece": "quadrupede",
+  "couleurs": {
+    "pelage": "#E3C08F",
+    "clair": "#3A3030",
+    "oreilles": "#3A3030",
+    "motif": "#3A3030",
+    "yeux": "#2A1C18",
+    "nez": "#17110F"
+  },
+  "corps": {"longueur": 34, "croupe": 17, "poitrail": 18, "pattes": 14, "epaisseur": 6, "ecart": 10},
+  "tete": {"rayon": 23.5, "largeur": 1.2, "avant": 9, "haut": 21},
+  "museau": {"taille": 10.5, "saillie": 1, "elevation": -20, "largeur": 1.45, "nez": 3.4},
+  "yeux": {"taille": 6.4, "ecart": 33, "hauteur": 7, "cercle": false, "fondSombre": true},
+  "oreilles": {"forme": "tombantes", "taille": 6.5, "longueur": 8, "elevation": 44, "ouverture": 0.7},
+  "queue": {"forme": "boucle", "longueur": 27, "epaisseur": 4.6},
+  "motifs": [{"zone": "tete", "type": "tache", "azimut": 33, "elevation": 5, "rayon": 22}],
+  "cri": {"texte": "Wouf", "type": "ouaf", "hauteur": 0.72}
+}
