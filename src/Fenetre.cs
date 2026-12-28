@@ -33,7 +33,6 @@ class Apercu : Image
         image = new GdiBitmap(px, px, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); g = System.Drawing.Graphics.FromImage(image);
         surface = new WriteableBitmap(px, px, 96 * dpi, 96 * dpi, PixelFormats.Pbgra32, null); Source = surface;
         Acteur = new Acteur(a);
-        Unloaded += delegate { };
     }
     public void Jouer(string id)
     {
@@ -66,8 +65,7 @@ class Apercu : Image
         o.RegardLacet += (but - o.RegardLacet) * 0.12;
         rig.Construire(Acteur.Animal, Acteur.Pose, Acteur.Cap, o);
         g.ResetTransform(); g.Clear(System.Drawing.Color.Transparent);
-        // L'animal accroché est remonté pour rester dans le cadre
-        g.TranslateTransform((float)solX, (float)(solY)); g.ScaleTransform((float)echelle, (float)echelle);
+        g.TranslateTransform((float)solX, (float)solY); g.ScaleTransform((float)echelle, (float)echelle);
         peintre.Peindre(g, rig, Settings.Couleur(s.ContourColor), s.Contour, s.Relief);
         g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
         var d = image.LockBits(new System.Drawing.Rectangle(0, 0, px, px), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
@@ -111,6 +109,9 @@ class Fenetre
         W.DragLeave += delegate { N<Border>("Depot").Visibility = Visibility.Collapsed; };
         W.Drop += delegate(object x, DragEventArgs e) { N<Border>("Depot").Visibility = Visibility.Collapsed; var f = e.Data.GetData(DataFormats.FileDrop) as string[]; if (f != null) Ajouter(f); };
 
+        // Fenêtre étroite : les vignettes passent sur deux rangées
+        N<Grid>("PageApercu").SizeChanged += delegate(object x, SizeChangedEventArgs e) { N<UniformGrid>("Essais").Columns = e.NewSize.Width < 500 ? 3 : 6; };
+        N<UniformGrid>("Grille").SizeChanged += delegate(object x, SizeChangedEventArgs e) { N<UniformGrid>("Grille").Columns = Math.Max(2, Math.Min(5, (int)(e.NewSize.Width / 122))); };
         Familles(); Apparence(); Reglages("OngletPointeur"); Changer(); EtatChange();
         CompositionTarget.Rendering += Image;
         W.Closed += delegate { CompositionTarget.Rendering -= Image; s.Enregistrer(); foreach (var l in new[] { essais, grille, choix }) foreach (var a in l) a.Liberer(); scene.Liberer(); };
@@ -152,7 +153,7 @@ class Fenetre
     }
     Apercu Vignette(string id, double t, double cote)
     {
-        var a = new Apercu(Actuel, cote, id == "accroche" ? 190 : 165, id == "accroche" ? 0.92 : 0.86, dpi); a.Figer(id, t); a.Dessiner(s, true); return a;
+        var a = new Apercu(Actuel, cote, id == "accroche" || id == "etourdi" ? 190 : 165, id == "accroche" ? 0.92 : 0.86, dpi); a.Figer(id, t); a.Dessiner(s, true); return a;
     }
     ButtonBase Carton(Apercu a, string nom, Brush fond)
     {
@@ -168,8 +169,8 @@ class Fenetre
         {
             if (famille != "tous" && x.Famille != famille) continue;
             var a = x; bool actuel = a.Id == s.Animal;
-            var v = new Apercu(a, 72, 135, 0.88, dpi); v.Figer("assis", 0.1); v.Dessiner(s, actuel); choix.Add(v);
-            var b = Carton(v, a.Nom, Creux); b.Margin = new Thickness(3); if (actuel) b.BorderBrush = Encre;
+            var v = new Apercu(a, 56, 128, 0.9, dpi); v.Figer("assis", 0.1); v.Dessiner(s, actuel); choix.Add(v);
+            var b = Carton(v, a.Nom, Creux); ((StackPanel)b.Content).Children.RemoveAt(1); b.Padding = new Thickness(0, 2, 0, 4); b.Margin = new Thickness(2); if (actuel) b.BorderBrush = Encre;
             b.Click += delegate { Choisir(a); };
             g.Children.Add(b);
         }

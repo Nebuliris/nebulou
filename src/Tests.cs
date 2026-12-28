@@ -124,6 +124,22 @@ static class Tests
             b.Save(chemin, ImageFormat.Png);
         }
     }
+    // Part d'un cœur de processeur utilisée par l'animal, avec une souris simulée (la vraie ne bouge pas)
+    public static void Mesurer(string chemin)
+    {
+        Menagerie.Charger(); bool bouge = true; var b = new StringBuilder(); var moi = System.Diagnostics.Process.GetCurrentProcess();
+        Familier.Simulation = delegate(double t) { return bouge ? new Native.POINT { X = 900 + (int)(500 * Math.Sin(t * 1.3)), Y = 500 + (int)(250 * Math.Cos(t * 1.9)) } : new Native.POINT { X = 900, Y = 500 }; };
+        var f = new Familier(new Settings { Animal = "tigre" }, Menagerie.Trouver("tigre"));
+        Action<string, int> phase = delegate(string nom, int ms)
+        {
+            moi.Refresh(); var c = moi.TotalProcessorTime; long i = f.Images; var h = System.Diagnostics.Stopwatch.StartNew(); System.Threading.Thread.Sleep(ms); moi.Refresh();
+            b.AppendLine(string.Format(Inv, "{0} : {1:F1} % d'un coeur, {2:F0} images/s", nom, (moi.TotalProcessorTime - c).TotalMilliseconds / h.Elapsed.TotalMilliseconds * 100, (f.Images - i) / h.Elapsed.TotalSeconds));
+        };
+        System.Threading.Thread.Sleep(2000); phase("en mouvement", 8000); bouge = false; System.Threading.Thread.Sleep(1500); phase("assis", 2500); System.Threading.Thread.Sleep(5500); phase("endormi", 5000);
+        b.AppendLine("absent des captures : " + f.CacheAuxCaptures);
+        f.Arreter(); Native.RendrePointeurs(); File.WriteAllText(chemin, b.ToString(), Encoding.UTF8);
+    }
+
     // Icône de l'application
     public static void Icone(string chemin)
     {

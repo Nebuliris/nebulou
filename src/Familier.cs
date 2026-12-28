@@ -12,7 +12,7 @@ class Familier : Forms.NativeWindow
     volatile Settings reglages; volatile Animal animal; volatile bool pause, fini, changement = true;
     readonly Thread fil; readonly ManualResetEvent pret = new ManualResetEvent(false);
     public volatile bool CacheAuxCaptures; public event Action PauseChangee;
-    public long Images; // compteur, pour les mesures
+    public long Images; public static Func<double, Native.POINT> Simulation; // pour les mesures : souris simulée
 
     public Familier(Settings s, Animal a)
     {
@@ -58,7 +58,8 @@ class Familier : Forms.NativeWindow
                 Thread.Sleep(40); avant = montre.Elapsed.TotalSeconds; ViderSouris(); continue;
             }
             Native.POINT p;
-            if (!Native.GetCursorPos(out p)) { Thread.Sleep(100); continue; } // écran verrouillé
+            if (Simulation != null) p = Simulation(montre.Elapsed.TotalSeconds);
+            else if (!Native.GetCursorPos(out p)) { Thread.Sleep(100); continue; } // écran verrouillé
             double t = montre.Elapsed.TotalSeconds, dt = t - avant; string id = jeu.Acteur.Id;
 
             bool volume = Native.GetAsyncKeyState(0xAF) != 0 | Native.GetAsyncKeyState(0xAE) != 0 | Native.GetAsyncKeyState(0xAD) != 0;
