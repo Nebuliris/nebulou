@@ -118,6 +118,10 @@ node tests/parite.mjs parite.log
 
 Fait par [Nebuliris](https://nebuliris.fr), avec [Claude](https://claude.com/claude-code) d'Anthropic comme co-auteur.
 
+## Soutenir le projet
+
+Nébulou est gratuit. Si l'application vous plaît, vous pouvez [me faire un don](https://buymeacoffee.com/nebuliris)
+
 ## Licences
 
 Nébulou est sous licence MIT : voir [`LICENSE`](LICENSE). Vous pouvez le réutiliser et le modifier, en gardant la mention « Copyright (c) 2026 Nebuliris ».
