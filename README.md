@@ -8,7 +8,7 @@ Projet indépendant, sans lien avec le site ou l'application Cat cursor.
 
 ## Télécharger
 
-Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuliris/cat-curso/releases/latest).
+Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuliris/nebulou/releases/latest).
 
 | Système | Fichier | Remarque |
 | --- | --- | --- |
