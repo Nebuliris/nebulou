@@ -147,21 +147,21 @@ var B = (function () {
      1 ellipse  : a, couleur, haut, y0, y1, x, y, rx, ry, angle      (haut = couleur du haut du dégradé, -1 sans dégradé)
      2 capsule  : a, couleur, haut, y0, y1, x1, y1, r1, x2, y2, r2
      3 trait    : a, couleur, épaisseur, fermé, n, puis n points
-     4 polygone : a, couleur, n, puis n points
+     4 polygone : a, couleur, haut, y0, y1, n, puis n points
      5 texte    : a, couleur, x, y, taille                           (le texte est donné par B.texte()) */
   const S = new Float64Array(65536); let n = 0, texteBulle = "";
   function ecrire(...v) { if (n + v.length < S.length) for (const x of v) S[n++] = x; }
   function forme(f, g, couleur, relief) {
     const a = max(0, min(1, f.a === undefined ? 1 : f.a)), c = couleur === undefined ? f.c : couleur;
+    const t = d => { const v = (c >> d) & 255; return floor(v + (255 - v) * 0.1 + 0.5) << d; }, haut = f.relief && relief && !g ? t(16) | t(8) | t(0) : -1;
     if (f.k === "trait" || f.k === "poly") {
       if (n + f.pts.length * 2 + 8 > S.length) return;
-      if (f.k === "trait") ecrire(3, a, c, f.w, f.ferme ? 1 : 0, f.pts.length); else ecrire(4, a, c, f.pts.length);
+      if (f.k === "trait") ecrire(3, a, c, f.w, f.ferme ? 1 : 0, f.pts.length); else ecrire(4, a, c, haut, f.h ? f.h[0] : 0, f.h ? f.h[1] : 0, f.pts.length);
       for (const p of f.pts) { S[n++] = p[0]; S[n++] = p[1]; }
     } else if (f.k === "texte") { texteBulle = f.s; ecrire(5, a, c, f.x, f.y, f.taille); }
     else {
-      const ell = f.k === "ell", grad = f.relief && relief && !g;
+      const ell = f.k === "ell";
       const y0 = f.h ? f.h[0] : ell ? f.y - f.ry : min(f.y1 - f.r1, f.y2 - f.r2), y1 = f.h ? f.h[1] : ell ? f.y + f.ry : max(f.y1 + f.r1, f.y2 + f.r2);
-      const t = d => { const v = (c >> d) & 255; return floor(v + (255 - v) * 0.1 + 0.5) << d; }, haut = grad ? t(16) | t(8) | t(0) : -1;
       if (ell) ecrire(1, a, c, haut, y0, y1, f.x, f.y, f.rx + g, f.ry + g, f.ang);
       else ecrire(2, a, c, haut, y0, y1, f.x1, f.y1, f.r1 + g, f.x2, f.y2, f.r2 + g);
     }

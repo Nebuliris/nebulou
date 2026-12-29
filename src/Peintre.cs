@@ -51,6 +51,12 @@ public class Peintre : IDisposable
         chemin.CloseFigure();
     }
 
+    static LinearGradientBrush Degrade(Forme f, double h1, double h2, Color c)
+    {
+        var b = new LinearGradientBrush(new PointF(0, (float)h1 - 1), new PointF(0, (float)h2 + 1), c, c);
+        b.InterpolationColors = new ColorBlend { Colors = new[] { C(Teinte.Mel(f.C, 0xFFFFFF, 0.1), 1), c, c }, Positions = new[] { 0f, 0.55f, 1f } }; return b;
+    }
+
     void Une(Graphics g, Forme f, bool relief)
     {
         if (f.Alpha < 0.004) return;
@@ -59,6 +65,7 @@ public class Peintre : IDisposable
         {
             var p = new PointF[f.Pts.Length / 2];
             for (int i = 0; i < p.Length; i++) p[i] = new PointF((float)f.Pts[i * 2], (float)f.Pts[i * 2 + 1]);
+            if (f.G == Genre.Poly && relief && f.Relief) { using (var b = Degrade(f, f.Haut, f.Bas, c)) g.FillPolygon(b, p); return; }
             if (f.G == Genre.Poly) { brosse.Color = c; g.FillPolygon(brosse, p); return; }
             plume.Color = c; plume.Width = (float)f.Largeur;
             if (f.Ferme) g.DrawPolygon(plume, p); else g.DrawLines(plume, p);
@@ -75,11 +82,7 @@ public class Peintre : IDisposable
         {
             double h1 = f.G == Genre.Ellipse ? f.Y1 - f.R2 : Math.Min(f.Y1 - f.R1, f.Y2 - f.R2), h2 = f.G == Genre.Ellipse ? f.Y1 + f.R2 : Math.Max(f.Y1 + f.R1, f.Y2 + f.R2);
             if (f.Haut < f.Bas) { h1 = f.Haut; h2 = f.Bas; }
-            using (var b = new LinearGradientBrush(new PointF(0, (float)h1 - 1), new PointF(0, (float)h2 + 1), c, c))
-            {
-                b.InterpolationColors = new ColorBlend { Colors = new[] { C(Teinte.Mel(f.C, 0xFFFFFF, 0.1), 1), c, c }, Positions = new[] { 0f, 0.55f, 1f } };
-                g.FillPath(b, chemin);
-            }
+            using (var b = Degrade(f, h1, h2, c)) g.FillPath(b, chemin);
             return;
         }
         brosse.Color = c; g.FillPath(brosse, chemin);

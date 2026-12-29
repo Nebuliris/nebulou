@@ -151,6 +151,69 @@
     return r;
   }
 
+  /* ---------- Passages progressifs devant / derrière ----------
+     Une partie qui passe devant une autre se découvre peu à peu, de son bout vers son attache : rien ne saute. */
+  function etendue(formes, nx, ny, ext) { // place occupée le long d'une direction
+    let a = 1e9, b = -1e9;
+    for (const f of formes) {
+      if (ext && !f.ext) continue;
+      if (f.k === "ell") { const c = nx * cos(f.ang) + ny * sin(f.ang), q = ny * cos(f.ang) - nx * sin(f.ang), m = f.x * nx + f.y * ny, e = sqrt(f.rx * f.rx * c * c + f.ry * f.ry * q * q); a = min(a, m - e); b = max(b, m + e); }
+      else if (f.k === "cap") { const u = f.x1 * nx + f.y1 * ny, v = f.x2 * nx + f.y2 * ny; a = min(a, u - f.r1, v - f.r2); b = max(b, u + f.r1, v + f.r2); }
+      else for (const p of f.pts) { const u = p[0] * nx + p[1] * ny; a = min(a, u); b = max(b, u); }
+    }
+    return [a, b];
+  }
+  function polygone(f) {
+    const p = [];
+    if (f.k === "ell") { const c = cos(f.ang), s = sin(f.ang); for (let i = 0; i < 40; i++) { const t = i * PI / 20, x = f.rx * cos(t), y = f.ry * sin(t); p.push([f.x + x * c - y * s, f.y + x * s + y * c]); } return p; }
+    const dx = f.x2 - f.x1, dy = f.y2 - f.y1, d = sqrt(dx * dx + dy * dy);
+    if (d <= abs(f.r1 - f.r2) + 0.01) { const g = f.r1 > f.r2, x = g ? f.x1 : f.x2, y = g ? f.y1 : f.y2, q = g ? f.r1 : f.r2; for (let i = 0; i < 40; i++) p.push([x + q * cos(i * PI / 20), y + q * sin(i * PI / 20)]); return p; }
+    const a = atan2(dy, dx), b = Math.acos((f.r1 - f.r2) / d);
+    for (let i = 0; i <= 20; i++) { const t = a + b + (2 * PI - 2 * b) * i / 20; p.push([f.x1 + f.r1 * cos(t), f.y1 + f.r1 * sin(t)]); }
+    for (let i = 0; i <= 20; i++) { const t = a - b + 2 * b * i / 20; p.push([f.x2 + f.r2 * cos(t), f.y2 + f.r2 * sin(t)]); }
+    return p;
+  }
+  function couper(sortie, f, nx, ny, c) { // garde le côté où x * nx + y * ny > c
+    const e = etendue([f], nx, ny, false);
+    if (e[1] <= c) return;
+    if (e[0] >= c) { sortie.push(Object.assign({}, f, { ext: false })); return; }
+    const ligne = f.k === "trait", p = ligne || f.k === "poly" ? f.pts : polygone(f), m = p.length; let q = [];
+    const finir = () => { if (q.length > 1) sortie.push({ k: "trait", pts: q, w: f.w, c: f.c, a: f.a }); q = []; };
+    for (let i = 0; i < m; i++) {
+      const a = p[i], u = a[0] * nx + a[1] * ny - c;
+      if (u > 0) q.push(a);
+      if (ligne && i === m - 1) break;
+      const b = p[(i + 1) % m], v = b[0] * nx + b[1] * ny - c;
+      if (u > 0 !== v > 0) { const t = u / (u - v); q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); if (ligne && u > 0) finir(); }
+    }
+    if (ligne) finir();
+    else if (q.length > 2) sortie.push({ k: "poly", pts: q, c: f.c, a: f.a, ext: false, relief: f.relief, h: f.h || (f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)]) });
+  }
+  function decouvrir(sortie, formes, x, y, k, obstacle) { // k : 0 caché par l'obstacle, 1 entièrement devant
+    const n = sqrt(x * x + y * y);
+    if (k <= 0 || n < 1e-6) return;
+    const nx = x / n, ny = y / n, a = etendue(formes, nx, ny, false), b = etendue(obstacle, nx, ny, true), h = min(a[1], b[1]), l = max(a[0], b[0]);
+    if (h <= l) return;
+    const bande = []; // seulement à hauteur de l'obstacle, pour ne pas recouvrir le reste
+    for (const f of formes) couper(bande, f, nx, ny, lerp(h, l, k));
+    for (const f of bande) couper(sortie, f, -nx, -ny, -b[1]);
+  }
+  // Ligne peinte sur une surface ronde : coupée juste à l'horizon, et de plus en plus fine avant de disparaître
+  function ruban(g, pts, w, c) {
+    let l = [];
+    const finir = () => {
+      let d = 0; for (let i = 1; i < l.length; i++) { const x = l[i][0] - l[i - 1][0], y = l[i][1] - l[i - 1][1]; d += sqrt(x * x + y * y); }
+      if (d > 0.02) g.push({ k: "trait", pts: l, w: w * min(1, d / (w * 1.5)), c, a: 1 });
+      l = [];
+    };
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], u = p[2] - 0.05;
+      if (i > 0) { const q = pts[i - 1], v = q[2] - 0.05; if (u > 0 !== v > 0) { const t = v / (v - u); l.push([q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]); if (v > 0) finir(); } }
+      if (u > 0) l.push([p[0], p[1]]);
+    }
+    finir();
+  }
+
   /* Construit la liste des formes d'une image. Formes :
      cap (capsule entre deux cercles), ell (ellipse), trait (ligne), poly, texte. ext = reçoit le contour. */
   function construire(A, P, cap, o) {
@@ -209,7 +272,7 @@
     }
 
     const groupes = [];
-    const groupe = (prof) => { const g = { prof, n: groupes.length, f: [] }; groupes.push(g); return g.f; };
+    const groupe = (prof, bloc, x, y) => { const g = { prof, n: groupes.length, f: [], bloc, x, y }; groupes.push(g); return g.f; }; // bloc : 1 cou, 2 torse, 3 tête, 0 patte, -1 queue ; x, y : du corps vers le bout
     const capsule = (g, a, ra, b, rb, c, ext, relief) => g.push({ k: "cap", x1: a[0], y1: a[1], r1: ra, x2: b[0], y2: b[1], r2: rb, c, a: 1, ext, relief });
     const ellipse = (g, x, y, rx, ry, ang, c, ext, relief) => g.push({ k: "ell", x, y, rx, ry, ang, c, a: 1, ext, relief });
     const trait = (g, pts, w, c, a) => g.push({ k: "trait", pts, w, c, a: a === undefined ? 1 : a });
@@ -223,13 +286,13 @@
 
     // Torse
     const ru = pt(ruF, ha, ruZ), ch = pt(chF, epl, chZ), hd = pt(hF, epl * 0.6, hZ), reperes = [ru, ch, hd]; // reperes : pour les tests
-    const torse = groupe((ru[2] + ch[2]) / 2);
+    const torse = groupe((ru[2] + ch[2]) / 2, 2, 0, 0);
     {
       let aF = chF - ruF, aZ = chZ - ruZ; const n = max(1e-6, sqrt(aF * aF + aZ * aZ)); aF /= n; aZ /= n;
       // Cou : une articulation entre les épaules et la tête. Dessiné derrière elles, il comble seulement le creux.
       if (!araignee) {
         const rn = min(Q, tr) * 0.76, base = pt(chF - Q * 0.1, epl, chZ + Q * 0.2), mi = pt(lerp(chF, hF, 0.42) - 1.5, epl * 0.8, lerp(chZ, hZ, 0.5));
-        const cou = groupe(min(ru[2] + ch[2], 2 * hd[2]) / 2 - 1);
+        const cou = groupe(min(ru[2] + ch[2], 2 * hd[2]) / 2 - 1, 1, 0, 0);
         capsule(cou, base, rQ * 0.86, mi, rn, K.pelage, true, false); capsule(cou, mi, rn, hd, rn, K.pelage, true, false);
       }
       // Colonne en plusieurs vertèbres : dos > 0 l'arrondit, dos < 0 la creuse
@@ -239,8 +302,8 @@
       let h0 = 1e9, h1 = -1e9; // un seul dégradé pour tout le dos
       for (let i = 0; i <= nv; i++) { const r = lerp(rR, rQ, i / nv); h0 = min(h0, v[i][1] - r); h1 = max(h1, v[i][1] + r); }
       for (let i = 0; i < nv; i++) { capsule(torse, v[i], lerp(rR, rQ, i / nv), v[i + 1], lerp(rR, rQ, (i + 1) / nv), K.pelage, true, true); torse[torse.length - 1].h = [h0, h1]; }
-      const surf = (u, ang) => { // point du torse : u de la croupe (0) au poitrail (1), ang autour du dos
-        const r = lerp(rR, rQ, u), s = sin(ang), k = cos(ang), nf = -aZ * k, nz = aF * k;
+      const surf = (u, ang, dans) => { // point du torse : u de la croupe (0) au poitrail (1), ang autour du dos
+        const r = lerp(rR, rQ, u) - dans, s = sin(ang), k = cos(ang), nf = -aZ * k, nz = aF * k;
         const q = pt(lerp(ruF, chF, u) - aZ * plie(u) + nf * r, lerp(ha, epl, u) + s * r, lerp(ruZ, chZ, u) + aF * plie(u) + nz * r);
         return [q[0], q[1], dir(nf, s, nz)[2]];
       };
@@ -254,13 +317,9 @@
         if (m.type === "rayures") {
           for (let i = 0; i < m.nombre; i++) {
             const u = m.nombre > 1 ? 0.02 + 0.96 * i / (m.nombre - 1) : 0.5;
-            let ligne = [];
-            for (let j = 0; j <= 10; j++) {
-              const q = surf(u, (j / 5 - 1) * m.angle * RAD);
-              if (q[2] > 0.06) ligne.push([q[0], q[1]]);
-              else { if (ligne.length > 1) trait(torse, ligne, m.epaisseur, coul); ligne = []; }
-            }
-            if (ligne.length > 1) trait(torse, ligne, m.epaisseur, coul);
+            const pts = [];
+            for (let j = 0; j <= 10; j++) pts.push(surf(u, (j / 5 - 1) * m.angle * RAD, m.epaisseur * 0.4));
+            ruban(torse, pts, m.epaisseur, coul);
           }
         } else {
           const u = borne(m.u, 0, 1), an = (m.azimut || 0) * RAD, k = cos(an), r = lerp(rR, rQ, u);
@@ -299,7 +358,7 @@
         const e = pt(hF2, hL + lerp(epl, ha, 0.1 + i * 0.14), hZ2); let k = pt(kF, kL, kZ), p = pt(pF, pL, pZ2);
         const coup = i === 0 ? coups[s > 0 ? 0 : 1] : 0;
         // Les pattes avant passent derrière la tête : le visage reste visible
-        const g = groupe(i < 2 ? min(k[2] - 2, hd[2] - 1) : k[2] - 2);
+        const g = groupe(i < 2 ? min(k[2] - 2, hd[2] - 1) : k[2] - 2, 0, p[0] - e[0], p[1] - e[1]);
         if (coup > 0) { p = frappe(s, e, p, coup, 50); k = [lerp(k[0], (e[0] + p[0]) / 2, coup), lerp(k[1], (e[1] + p[1]) / 2 - 8, coup), k[2]]; }
         const ombre = o.relief === false ? 0 : borne((c0p - k[2]) / (D * 1.6), 0, 0.28), cm = mel(K.membres, 0, ombre);
         reperes.push(k, p);
@@ -311,6 +370,7 @@
         }
       }
     } else {
+      const dosV = borne((sy + 0.9) / 0.5, 0, 1); // 0 quand on voit l'animal de dos : ses pattes restent derrière lui
       for (let i = 0; i < 4; i++) {
         const avant = i < 2, s = i % 2 === 0 ? 1 : -1, F = pe2[i * 2], Z = max(0, pe2[i * 2 + 1]);
         const eF = avant ? chF : ruF, eZ = avant ? chZ - Q * 0.3 : ruZ - R * 0.2, eL = s * ec * (avant ? 0.9 : 1) + (avant ? epl : ha);
@@ -327,7 +387,7 @@
         pF += F * portee; pZ2 += Z * portee + haut * (1 - pe);
         const e = pt(eF, eL, eZ); let p = pt(pF, pL, pZ2);
         const coup = avant ? coups[i] : 0;
-        const g = groupe(e[2] + (avant ? as * 9 + co * 6 : as * 5) + bo * 4 + (avant ? pe * -30 : 0));
+        const g = groupe(e[2] + (avant ? as * 9 + co * 6 : as * 5) * dosV - as * (avant ? 8 : 16) * (1 - dosV) + bo * 4 + (avant ? pe * -30 : 0), 0, p[0] - e[0], p[1] - e[1] + 6);
         p = frappe(s, e, p, coup, 50);
         const ombre = o.relief === false ? 0 : borne((c0p - e[2] + 1) / (ec * 2.4), 0, 1) * 0.24 * (1 - bo);
         const cm = mel(K.membres, 0, ombre), cp = mel(K.pattes, 0, ombre);
@@ -373,7 +433,7 @@
         z = lerp(z, max(z, plancher + haut), (1 - pe) * (1 - bo) * (1 - penche)); // la queue ne passe pas sous le sol
       }
       reperes.push(pts[n]);
-      const mid = pts[3], g = groupe(mid[2] + (co * 5 - 3) - bo * 40);
+      const mid = pts[3], g = groupe(mid[2] + (co * 5 - 3) - bo * 40, -1, pts[n][0] - pts[0][0], pts[n][1] - pts[0][1]);
       const ombre = o.relief === false ? 0 : borne((c0p - mid[2]) / 90, 0, 0.09);
       for (let i = 0; i < n; i++) {
         const anneau = Qe.anneaux && i % 3 === 2, c = i >= n - (Qe.bout || 0) ? K.bout : anneau ? K.motif : K.queue;
@@ -392,19 +452,24 @@
     }
     const sph = (az, el) => td(cos(el * RAD) * cos(az * RAD), cos(el * RAD) * sin(az * RAD), sin(el * RAD));
     const larg = T.largeur || 1.1, hx = hd[0], hy = hd[1];
-    const hautT = td(0, 0, 1), incl = atan2(hautT[0], -hautT[1]) * (1 - bo) * (abs(hautT[1]) + abs(hautT[0]) > 0.3 ? 1 : 0);
+    const hautT = td(0, 0, 1), incl = atan2(hautT[0], -hautT[1]) * (1 - bo) * borne((abs(hautT[1]) + abs(hautT[0]) - 0.15) / 0.3, 0, 1);
     const cInc = cos(incl), sInc = sin(incl);
     const etire = d => { const u = (d[0] * cInc + d[1] * sInc) * (larg - 1); return [d[0] + u * cInc, d[1] + u * sInc, d[2]]; };
     const sur = (d, r) => { const e = etire(d); return [hx + e[0] * r, hy + e[1] * r, d[2]]; };
-    const gT = groupe(hd[2] + tr * 0.5 + bo * 20);
-    const derriere = [], devant = [];
+    const gT = groupe(hd[2] + tr * 0.5 + bo * 20, 3, hd[0] - (ru[0] + ch[0]) / 2, hd[1] - (ru[1] + ch[1]) / 2 - 6);
+    const devant = [], crane = [];
+    for (const s of [1, -1]) { // les joues élargissent le bas du visage
+      const q = sur(sph(s * 42, -24), tr * 0.42);
+      ellipse(crane, q[0], q[1], tr * 0.68, tr * 0.62, incl, K.tete, true, false);
+    }
+    ellipse(crane, hx, hy, tr * larg, tr, incl, K.tete, true, true);
 
     // Oreilles
     const O = A.oreilles;
     if (O) for (let s = 1; s >= -1; s -= 2) {
       const tress = sin(o.temps * 1.3 + s) > 0.985 && bo < 0.5 ? 6 : 0, az = O.azimut || 90, el = O.elevation;
       const b = sph(s * az, el), ar = P.oreilles + tress, f = td(1, 0, 0);
-      const base = sur(b, tr * 0.8), liste = b[2] > 0.12 ? devant : derriere;
+      const base = sur(b, tr * 0.8), liste = [];
       const dU = td(-sin(ar * RAD), s * O.ouverture, cos(ar * RAD)), nU = sqrt(1 + O.ouverture * O.ouverture);
       const d = [dU[0] / nU, dU[1] / nU], l = O.longueur, r = O.taille, ouv = f[2];
       if (O.forme === "pointues") {
@@ -412,32 +477,33 @@
         const ap = (ar + P.oreilleBout) * RAD, eU = td(-sin(ap), s * O.ouverture, cos(ap)), e2 = [eU[0] / nU, eU[1] / nU];
         const mi = [base[0] + d[0] * l * 0.5, base[1] + d[1] * l * 0.5], bout = [mi[0] + e2[0] * l * 0.5, mi[1] + e2[1] * l * 0.5];
         capsule(liste, base, r, mi, r * 0.635, K.oreilles, true, false); capsule(liste, mi, r * 0.635, bout, r * 0.27, K.oreilles, true, false);
-        if (ouv > 0.1) {
-          const w = min(1, ouv * 1.4), i0 = [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], i1 = [mi[0] + f[0] * r * 0.28, mi[1] + f[1] * r * 0.28];
+        if (ouv > 0.06) {
+          const w = min(1, (ouv - 0.06) * 1.6), i0 = [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], i1 = [mi[0] + f[0] * r * 0.28, mi[1] + f[1] * r * 0.28];
           capsule(liste, i0, r * 0.56 * w, i1, r * 0.32 * w, K.interieur, false, false);
-          capsule(liste, i1, r * 0.32 * w, [mi[0] + e2[0] * l * 0.24 + f[0] * r * 0.2, mi[1] + e2[1] * l * 0.24 + f[1] * r * 0.2], r * 0.16, K.interieur, false, false);
+          capsule(liste, i1, r * 0.32 * w, [mi[0] + e2[0] * l * 0.24 + f[0] * r * 0.2, mi[1] + e2[1] * l * 0.24 + f[1] * r * 0.2], r * 0.16 * w, K.interieur, false, false);
         }
       } else if (O.forme === "rondes") {
         const c = [base[0] + d[0] * l, base[1] + d[1] * l];
         capsule(liste, base, r * 0.7, c, r, K.oreilles, true, false);
-        if (ouv > 0.05) ellipse(liste, c[0] + f[0] * r * 0.35, c[1] + f[1] * r * 0.35, r * 0.62 * min(1, ouv * 1.3), r * 0.62, incl, K.interieur, false, false);
+        if (ouv > 0.05) ellipse(liste, c[0] + f[0] * r * 0.35, c[1] + f[1] * r * 0.35, r * 0.62 * min(1, (ouv - 0.05) * 1.5), r * 0.62, incl, K.interieur, false, false);
       } else if (O.forme === "longues") {
         const m1 = [base[0] + d[0] * l * 0.55, base[1] + d[1] * l * 0.55], pli = td(-sin((ar * 2.2 + 8 + P.oreilleBout) * RAD), s * (O.ouverture + 0.18), cos((ar * 2.2 + 8 + P.oreilleBout) * RAD));
         const m2 = [m1[0] + pli[0] * l * 0.45, m1[1] + pli[1] * l * 0.45];
         capsule(liste, base, r * 0.85, m1, r, K.oreilles, true, false); capsule(liste, m1, r, m2, r * 0.7, K.oreilles, true, false);
-        if (ouv > 0.1) {
-          const k = 0.52 * min(1, ouv * 1.3), dx = f[0] * r * 0.3, dy = f[1] * r * 0.3;
+        if (ouv > 0.06) {
+          const k = 0.52 * min(1, (ouv - 0.06) * 1.5), dx = f[0] * r * 0.3, dy = f[1] * r * 0.3;
           capsule(liste, [base[0] + dx, base[1] + dy], r * k, [m1[0] + dx, m1[1] + dy], r * k, K.interieur, false, false);
           capsule(liste, [m1[0] + dx, m1[1] + dy], r * k, [m2[0] + dx, m2[1] + dy], r * k * 0.6, K.interieur, false, false);
         }
       } else { // tombantes
-        const g = td(-sin(ar * RAD) * 0.6, s * O.ouverture, -cos(ar * RAD)), l2 = b[2] > 0.1 ? devant : derriere;
+        const g = td(-sin(ar * RAD) * 0.6, s * O.ouverture, -cos(ar * RAD));
         const m1 = [base[0] + td(0, s, 0)[0] * r * 0.25, base[1] + td(0, s, 0)[1] * r * 0.25];
         const ap = (ar - P.oreilleBout) * RAD, g2 = td(-sin(ap) * 0.6, s * O.ouverture, -cos(ap)), mi = [m1[0] + g[0] * l * 0.5, m1[1] + g[1] * l * 0.5];
-        capsule(l2, m1, r * 0.7, mi, r * 0.85, K.oreilles, true, false); capsule(l2, mi, r * 0.85, [mi[0] + g2[0] * l * 0.5, mi[1] + g2[1] * l * 0.5], r, K.oreilles, true, false);
+        capsule(liste, m1, r * 0.7, mi, r * 0.85, K.oreilles, true, false); capsule(liste, mi, r * 0.85, [mi[0] + g2[0] * l * 0.5, mi[1] + g2[1] * l * 0.5], r, K.oreilles, true, false);
       }
+      const k = borne(b[2] / 0.26, 0, 1);
+      if (k < 1) { for (const f of liste) gT.push(f); decouvrir(devant, liste, b[0], b[1], k, crane); } else for (const f of liste) devant.push(f);
     }
-    for (const f of derriere) gT.push(f);
 
     // Museau en relief, derrière la tête quand l'animal est de dos
     const M = A.museau, av0 = td(1, 0, 0);
@@ -446,24 +512,21 @@
       const dm = sph(0, M.elevation), k = tr - M.taille + M.saillie;
       mus = { x: hx + dm[0] * k * 0.99, y: hy + dm[1] * k * 0.99, d: dm, r: M.taille };
     }
-    const museau = () => {
+    const museau = g => {
       const larM = (M.largeur || 1.2);
       const rx = mus.r * (1 + (larM - 1) * max(0, mus.d[2]));
       const c = M.couleur ? hex(M.couleur) : K.clair, e = rx * 0.4 * max(0, mus.d[2]);
-      for (const s of [-1, 1]) ellipse(gT, mus.x + s * e * cInc, mus.y + s * e * sInc, rx - e, mus.r * 0.86, incl, c, true, false);
+      for (const s of [-1, 1]) ellipse(g, mus.x + s * e * cInc, mus.y + s * e * sInc, rx - e, mus.r * 0.86, incl, c, true, false);
     };
-    if (mus && mus.d[2] <= 0.05) museau();
-    for (const s of [1, -1]) { // les joues élargissent le bas du visage
-      const q = sur(sph(s * 42, -24), tr * 0.42);
-      ellipse(gT, q[0], q[1], tr * 0.68, tr * 0.62, incl, K.tete, true, false);
-    }
-    ellipse(gT, hx, hy, tr * larg, tr, incl, K.tete, true, true);
+    const vuMuseau = mus ? borne((mus.d[2] + 0.12) / 0.3, 0, 1) : 0;
+    if (mus && vuMuseau < 1) museau(gT);
+    for (const f of crane) gT.push(f);
 
     // Motifs du visage
     const lignes = (az, e1, e2, w, c, az2) => {
       const l = [];
-      for (let i = 0; i <= 4; i++) { const d = sph(lerp(az, az2 === undefined ? az : az2, i / 4), lerp(e1, e2, i / 4)); if (d[2] > 0.08) { const q = sur(d, tr * 0.985); l.push([q[0], q[1]]); } }
-      if (l.length > 1) trait(gT, l, w, c);
+      for (let i = 0; i <= 4; i++) l.push(sur(sph(lerp(az, az2 === undefined ? az : az2, i / 4), lerp(e1, e2, i / 4)), tr * 0.985));
+      ruban(gT, l, w, c);
     };
     for (const m of A.motifs || []) {
       if (m.zone !== "tete") continue;
@@ -473,12 +536,12 @@
         for (const s of [-1, 1]) { lignes(s * 62, 2, 6, m.epaisseur * 0.9, c, s * 100); lignes(s * 60, -16, -14, m.epaisseur * 0.9, c, s * 98); }
       } else for (const s of m.azimut ? [-1, 1] : [1]) {
         const d = sph(s * (m.azimut || 0), m.elevation || 0), e = etire(d);
-        if (m.azimut && d[2] < 0.3) continue; // pas de liseré au bord de la tête
-        pastille(gT, hx + (e[0] - d[0]) * tr * cos(m.rayon * RAD), hy + (e[1] - d[1]) * tr * cos(m.rayon * RAD), tr, d, m.rayon * RAD, c);
+        const ray = m.rayon * RAD * (m.azimut ? borne((d[2] - 0.1) / 0.25, 0, 1) : 1); // la tache rétrécit avant le bord de la tête
+        if (ray > 0) pastille(gT, hx + (e[0] - d[0]) * tr * cos(ray), hy + (e[1] - d[1]) * tr * cos(ray), tr, d, ray, c);
       }
     }
-    for (const s of [-1, 1]) { const d = sph(s * (A.yeux.ecart + 17), A.yeux.hauteur - 21); if (d[2] > 0.1) { const q = sur(d, tr * 0.97); ellipse(gT, q[0], q[1], tr * 0.19 * min(1, d[2] * 1.3), tr * 0.115, incl, 0xf47c86, false, false); gT[gT.length - 1].a = lum(K.tete) < 80 ? 0.3 : 0.42; } }
-    if (mus && mus.d[2] > 0.05) museau();
+    for (const s of [-1, 1]) { const d = sph(s * (A.yeux.ecart + 17), A.yeux.hauteur - 21); if (d[2] > 0.1) { const q = sur(d, tr * 0.97); ellipse(gT, q[0], q[1], tr * 0.19 * min(1, (d[2] - 0.1) * 1.5), tr * 0.115, incl, 0xf47c86, false, false); gT[gT.length - 1].a = lum(K.tete) < 80 ? 0.3 : 0.42; } }
+    if (vuMuseau >= 1) museau(gT); else if (vuMuseau > 0) { const l = []; museau(l); decouvrir(gT, l, mus.d[0], mus.d[1], vuMuseau, crane); }
 
     // Yeux
     const E = A.yeux, vise = o.visee ? [o.visee[0] - hx, o.visee[1] - hy] : [av0[0] * 30, av0[1] * 30 + 6], nv = max(18, sqrt(vise[0] * vise[0] + vise[1] * vise[1]));
@@ -486,16 +549,16 @@
     const loc = (cx, cy, x, y) => [cx + x * cInc - y * sInc, cy + x * sInc + y * cInc];
     for (let s = 1; s >= -1; s -= 2) {
       const d = sph(s * E.ecart, E.hauteur);
-      if (d[2] > 0.27) {
-        const q = sur(d, tr * 0.95), r = E.taille, kx = sqrt(max(0, 1 - d[0] * d[0])) * min(1, d[2] * 3), ky = min(1, d[2] * 3);
+      if (d[2] > 0.1) {
+        const q = sur(d, tr * 0.95), r = E.taille, ky = min(1, (d[2] - 0.1) / 0.26), kx = sqrt(max(0, 1 - d[0] * d[0])) * ky;
         const trace = E.fondSombre ? 0xf2f2f5 : K.trait;
         if (eto > 0.5) {
-          const w = r * 0.75 * kx * s, h = r * 0.62; // yeux plissés : > <
-          trait(gT, [loc(q[0], q[1], w, -h), loc(q[0], q[1], -w * 0.8, 0), loc(q[0], q[1], w, h)], 2.4, trace);
+          const w = r * 0.75 * kx * s, h = r * 0.62 * ky; // yeux plissés : > <
+          trait(gT, [loc(q[0], q[1], w, -h), loc(q[0], q[1], -w * 0.8, 0), loc(q[0], q[1], w, h)], 2.4 * ky, trace);
         } else if (ouvert < 0.22) {
           const w = r * 0.95 * kx, l = [];
           for (let i = 0; i <= 6; i++) { const u = i / 3 - 1; l.push(loc(q[0], q[1], u * w, (1 - u * u) * r * 0.6)); }
-          trait(gT, l, 2.3, trace);
+          trait(gT, l, 2.3 * ky, trace);
         } else {
           const rx = r * kx, ry = r * 1.12 * ky * ouvert;
           if (E.cercle !== false) { ellipse(gT, q[0], q[1], rx, ry, incl, 0x1d1a20, false, false); ellipse(gT, q[0], q[1], rx * 0.86, ry * 0.88, incl, K.yeux, false, false); }
@@ -509,54 +572,61 @@
     for (const x of E.autres || []) for (const s of [-1, 1]) {
       const d = sph(s * x[0], x[1]);
       if (d[2] <= 0.05) continue;
-      const q = sur(d, tr * 0.96), r = x[2];
-      ellipse(gT, q[0], q[1], r * min(1, d[2] * 1.6), r, incl, E.cercle === false ? 0x17171b : K.yeux, false, false);
-      ellipse(gT, q[0], q[1], r * 0.62 * min(1, d[2] * 1.6), r * 0.62, incl, 0x17171b, false, false);
-      if (r > 2) ellipse(gT, q[0] - r * 0.25, q[1] - r * 0.3, r * 0.25, r * 0.25, 0, 0xffffff, false, false);
+      const v = min(1, (d[2] - 0.05) * 1.8), q = sur(d, tr * 0.96), r = x[2];
+      ellipse(gT, q[0], q[1], r * v, r, incl, E.cercle === false ? 0x17171b : K.yeux, false, false);
+      ellipse(gT, q[0], q[1], r * 0.62 * v, r * 0.62, incl, 0x17171b, false, false);
+      if (r > 2) ellipse(gT, q[0] - r * 0.25, q[1] - r * 0.3, r * 0.25 * v, r * 0.25 * v, 0, 0xffffff, false, false);
     }
 
     // Nez, bouche, moustaches
     const mx = mus ? mus.x : hx, my = mus ? mus.y : hy, mr = mus ? mus.r : tr, me = mus ? M.elevation : 0;
     const nd = sph(0, me + (mus ? 24 : -26)), bd = sph(0, me + (mus ? -20 : -34)), bou = P.bouche;
     if (nd[2] > 0.02) {
-      const nx = mx + nd[0] * mr, ny = my + nd[1] * mr, kx = max(0.35, sqrt(max(0, 1 - nd[0] * nd[0])));
-      const bx = mx + bd[0] * mr * 0.96, by = my + bd[1] * mr * 0.96, w = (mus ? mr * 0.42 : 4) * max(0.3, sqrt(max(0, 1 - bd[0] * bd[0])));
+      const vu = min(1, (nd[2] - 0.02) / 0.22);
+      const nx = mx + nd[0] * mr, ny = my + nd[1] * mr, kx = max(0.35, sqrt(max(0, 1 - nd[0] * nd[0]))) * vu;
+      const bx = mx + bd[0] * mr * 0.96, by = my + bd[1] * mr * 0.96, w = (mus ? mr * 0.42 : 4) * max(0.3, sqrt(max(0, 1 - bd[0] * bd[0]))) * vu;
       const ligne = M && lum(M.couleur ? hex(M.couleur) : K.clair) < 90 ? 0x958b92 : 0x4a3a38;
       if (bou > 0.05) {
-        const h = mr * 0.62 * bou * (mus ? 1 : 0.5), q = loc(bx, by, 0, h * 0.35);
+        const h = mr * 0.62 * bou * (mus ? 1 : 0.5) * vu, q = loc(bx, by, 0, h * 0.35);
         ellipse(gT, q[0], q[1], w * 0.8, h, incl, 0x5a2430, false, false);
         const l = loc(bx, by, 0, h * 0.75); ellipse(gT, l[0], l[1], w * 0.52, h * 0.45, incl, 0xf08a96, false, false);
       } else {
         for (const s of [-1, 1]) {
           const l = [];
           for (let i = 0; i <= 5; i++) { const u = i / 5; l.push(loc(bx, by, s * u * w, sin(PI * u) * 1.9 - u * 0.6)); }
-          trait(gT, l, 1.3, ligne);
+          trait(gT, l, 1.3 * vu, ligne);
         }
-        if (M && M.nez) trait(gT, [[nx, ny], [bx, by]], 1.3, ligne);
+        if (M && M.nez) trait(gT, [[nx, ny], [bx, by]], 1.3 * vu, ligne);
       }
       if (M && M.nez) { // petit triangle arrondi
-        const n = M.nez, g0 = loc(nx, ny, -n * 0.62 * kx, -n * 0.2), g1 = loc(nx, ny, n * 0.62 * kx, -n * 0.2), b0 = loc(nx, ny, 0, n * 0.45);
+        const n = M.nez * vu, g0 = loc(nx, ny, -M.nez * 0.62 * kx, -n * 0.2), g1 = loc(nx, ny, M.nez * 0.62 * kx, -n * 0.2), b0 = loc(nx, ny, 0, n * 0.45);
         capsule(gT, g0, n * 0.52, g1, n * 0.52, K.nez, false, false); capsule(gT, loc(nx, ny, 0, -n * 0.1), n * 0.7, b0, n * 0.36, K.nez, false, false);
       }
     }
     if (A.crochets) for (const s of [-1, 1]) {
       const d = sph(s * 13, -48); if (d[2] < 0.05) continue;
-      const q = sur(d, tr * 0.96), b = loc(q[0], q[1], 0, A.crochets);
-      capsule(gT, q, 2.6, b, 1, K.clair, false, false);
+      const q = sur(d, tr * 0.96), v = min(1, (d[2] - 0.05) * 5), b = loc(q[0], q[1], 0, A.crochets * v);
+      capsule(gT, q, 2.6 * v, b, v, K.clair, false, false);
     }
     if (A.moustaches) for (const s of [-1, 1]) {
       const d = sph(s * 38, (me || -12) + 2); if (d[2] < 0.02) continue;
       const q = sur(d, tr * 0.95), c = td(0.25, s, 0);
       for (let i = 0; i <= 1; i++) {
         const v = td(0.1, s, 0.12 - i * 0.26), y0 = q[1] + i * 3.4 - 1;
-        trait(gT, [[q[0], y0], [q[0] + v[0] * 7 + c[0], y0 + v[1] * 7 - 0.4], [q[0] + v[0] * 13 + c[0] * 2, y0 + v[1] * 13 + 0.6]], 0.8, lum(K.tete) < 80 ? 0xa9a9b8 : 0x6b5d58, 0.55);
+        trait(gT, [[q[0], y0], [q[0] + v[0] * 7 + c[0], y0 + v[1] * 7 - 0.4], [q[0] + v[0] * 13 + c[0] * 2, y0 + v[1] * 13 + 0.6]], 0.8, lum(K.tete) < 80 ? 0xa9a9b8 : 0x6b5d58, 0.55 * min(1, (d[2] - 0.02) * 5));
       }
     }
     for (const f of devant) gT.push(f);
 
     groupes.sort((a, b) => a.prof - b.prof || a.n - b.n);
     const formes = [];
-    for (const g of groupes) for (const f of g.f) formes.push(f);
+    groupes.forEach((g, i) => {
+      for (const f of g.f) formes.push(f);
+      for (let j = 0; j < i; j++) { // ce qui est à peine derrière dépasse déjà un peu devant
+        const m = groupes[j];
+        if (m.bloc <= 0 ? g.bloc > 0 || m.bloc < g.bloc : m.bloc === 3 && g.bloc === 2) decouvrir(formes, m.f, m.x, m.y, 1 - (g.prof - m.prof) / (m.bloc === 3 ? 12 : 7), g.f);
+      }
+    });
 
     // Ombre au sol
     const rO = (araignee ? C.envergure * 0.72 : L * 0.42 + R * 0.75) * lerp(1, 0.8, max(as, bo)), alt = max(0, haut) / 60;
@@ -640,6 +710,10 @@
     const a = atan2(dy, dx), b = Math.acos((r1 - r2) / d);
     x.arc(f.x1, f.y1, r1, a + b, a - b + 2 * PI); x.arc(f.x2, f.y2, r2, a - b, a + b); x.closePath();
   }
+  function degrade(x, f, h) {
+    const g = x.createLinearGradient(0, h[0], 0, h[1]);
+    g.addColorStop(0, css(mel(f.c, 0xffffff, 0.1))); g.addColorStop(0.55, css(f.c)); return g;
+  }
   function peindre(x, image, o) {
     o = o || VIDE;
     const contour = o.contour || 0;
@@ -649,16 +723,14 @@
         x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (f.ferme) x.closePath();
         x.lineWidth = f.w; x.lineCap = x.lineJoin = "round"; x.strokeStyle = css(f.c); x.stroke();
       } else if (f.k === "poly") {
-        x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = css(f.c); x.fill();
+        x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = f.relief && o.relief !== false ? degrade(x, f, f.h) : css(f.c); x.fill();
       } else if (f.k === "texte") {
         x.font = "700 " + f.taille + "px Figtree, 'Segoe UI', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = css(f.c); x.fillText(f.s, f.x, f.y + f.taille * 0.04);
       } else {
         chemin(x, f, 0);
         if (f.relief && o.relief !== false) {
           const h = f.h || (f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)]);
-          const g = x.createLinearGradient(0, h[0], 0, h[1]);
-          g.addColorStop(0, css(mel(f.c, 0xffffff, 0.1))); g.addColorStop(0.55, css(f.c));
-          x.fillStyle = g;
+          x.fillStyle = degrade(x, f, h);
         } else x.fillStyle = css(f.c);
         x.fill();
       }

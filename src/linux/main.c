@@ -17,7 +17,7 @@
 #include <string.h>
 #include <sys/resource.h>
 
-#define VERSION_APP "2.3.0"
+#define VERSION_APP "2.3.1"
 #define MAX_FICHIER (256 * 1024)
 
 /* Fichiers inclus dans le programme */
@@ -105,10 +105,9 @@ static void peindre(cairo_t *c)
         }
         else if (g == 3 || g == 4)
         {
-            int debut = g == 3 ? 6 : 4, m = (int)f[debut - 1];
+            int debut = g == 3 ? 6 : 7, m = (int)f[debut - 1];
             for (int k = 0; k < m; k++) cairo_line_to(c, f[debut + 2 * k], f[debut + 2 * k + 1]);
-            teinte(c, f[2], f[1]);
-            if (g == 3) { if (f[4] > 0) cairo_close_path(c); cairo_set_line_width(c, f[3]); cairo_stroke(c); } else { cairo_close_path(c); cairo_fill(c); }
+            if (g == 3) { teinte(c, f[2], f[1]); if (f[4] > 0) cairo_close_path(c); cairo_set_line_width(c, f[3]); cairo_stroke(c); } else { cairo_close_path(c); remplir(c, f[1], f[2], f[3], f[4], f[5]); }
             i += debut + 2 * m;
         }
         else if (g == 5)

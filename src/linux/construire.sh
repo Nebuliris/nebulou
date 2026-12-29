@@ -5,7 +5,7 @@
 #   docker run --rm -v "$PWD:/p" -w /p nebulou-linux sh src/linux/construire.sh
 set -eu
 cd "$(dirname "$0")/../.."
-V=2.3.0
+V=2.3.1
 mkdir -p sortie
 cp src/icone.png sortie/icone.png
 gcc -std=gnu11 -O2 -Wall -Wno-deprecated-declarations -o sortie/nebulou src/linux/main.c \

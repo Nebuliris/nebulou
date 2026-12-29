@@ -15,7 +15,7 @@ const modifie = f => { const a = renard(); a.id = "goupil"; a.nom = "Goupil"; f(
 function relire(B, n) {
   const S = B.S, r = []; let i = 4; assert.equal(S[3], n);
   while (i < n) {
-    const g = S[i], l = { 1: 11, 2: 12, 3: 6 + 2 * S[i + 5], 4: 4 + 2 * S[i + 3], 5: 6 }[g]; assert.ok(l, "forme " + g);
+    const g = S[i], l = { 1: 11, 2: 12, 3: 6 + 2 * S[i + 5], 4: 7 + 2 * S[i + 6], 5: 6 }[g]; assert.ok(l, "forme " + g);
     for (let k = i; k < i + l; k++) assert.ok(Number.isFinite(S[k]), `forme ${g}, valeur ${k - i}`);
     r.push(g); i += l;
   }

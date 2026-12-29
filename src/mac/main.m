@@ -82,10 +82,10 @@ static void Peindre(CGContextRef c)
         }
         else if (g == 3 || g == 4)
         {
-            int debut = g == 3 ? 6 : 4, m = (int)f[debut - 1];
+            int debut = g == 3 ? 6 : 7, m = (int)f[debut - 1];
             for (int k = 0; k < m; k++) { double x = f[debut + 2 * k], y = f[debut + 2 * k + 1]; if (k) CGContextAddLineToPoint(c, x, y); else CGContextMoveToPoint(c, x, y); }
             CGColorRef t = Teinte(f[2], f[1]); if (g == 4 || f[4] > 0) CGContextClosePath(c);
-            if (g == 3) { CGContextSetLineWidth(c, f[3]); CGContextSetStrokeColorWithColor(c, t); CGContextStrokePath(c); } else { CGContextSetFillColorWithColor(c, t); CGContextFillPath(c); }
+            if (g == 3) { CGContextSetLineWidth(c, f[3]); CGContextSetStrokeColorWithColor(c, t); CGContextStrokePath(c); } else Remplir(c, f[1], f[2], f[3], f[4], f[5]);
             CGColorRelease(t); i += debut + 2 * m;
         }
         else if (g == 5)
