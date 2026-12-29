@@ -21,5 +21,5 @@
   "oreilles": {"forme": "tombantes", "taille": 6.5, "longueur": 8, "elevation": 46, "ouverture": 0.9, "azimut": 72},
   "queue": {"forme": "boucle", "longueur": 23.8, "epaisseur": 5.3},
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 33, "elevation": 5, "rayon": 22}],
-  "cri": {"texte": "Wouf", "type": "ouaf", "hauteur": 0.72}
+  "cri": {"texte": "Wouf", "type": "ouaf", "son": "carlin", "hauteur": 0.72}
 }

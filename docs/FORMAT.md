@@ -70,6 +70,8 @@ Les couleurs s'écrivent `#RRVVBB`. `pelage` et `yeux` sont obligatoires. `clair
 
 `cri` contient `texte` (14 caractères au maximum, affiché dans la bulle), `type` (`miaou`, `ouaf`, `couic`, `grr`, `tic`) et `hauteur` (0,3 à 3, facultatif) pour un son plus grave ou plus aigu.
 
+Ajoutez `son` pour utiliser un vrai enregistrement à la place du son fabriqué. Les noms possibles sont ceux des fichiers du dossier [`sons/`](../sons), sans `.wav` : par exemple `"son": "chat-noir"`. `type` reste obligatoire.
+
 ## Animations
 
 Les 16 animations communes sont décrites dans [`animations.json`](../animations.json). Chacune fait varier des canaux : hauteur du corps, inclinaison de la tête, position des pattes, etc. Un canal peut être :

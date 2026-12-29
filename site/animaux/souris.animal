@@ -22,5 +22,5 @@
   "queue": {"forme": "fine", "longueur": 49.3, "epaisseur": 2.8, "pointe": 0.35},
   "ventre": 44,
   "moustaches": true,
-  "cri": {"texte": "Couic", "type": "couic", "hauteur": 1.2}
+  "cri": {"texte": "Couic", "type": "couic", "son": "souris", "hauteur": 1.2}
 }

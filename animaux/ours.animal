@@ -13,5 +13,5 @@
   "yeux": {"taille": 5.4, "ecart": 28, "hauteur": 0, "cercle": false},
   "oreilles": {"forme": "rondes", "taille": 7.8, "longueur": 5, "elevation": 44, "ouverture": 0.6},
   "queue": {"forme": "courte", "longueur": 5.3, "epaisseur": 6.9},
-  "cri": {"texte": "Grrou", "type": "grr", "hauteur": 0.75}
+  "cri": {"texte": "Grrou", "type": "grr", "son": "ours", "hauteur": 0.75}
 }

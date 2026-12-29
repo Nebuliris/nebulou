@@ -13,7 +13,7 @@
   "oreilles": {"forme": "pointues", "taille": 10, "longueur": 15, "elevation": 48, "ouverture": 0.36},
   "queue": {"forme": "fine", "longueur": 44, "epaisseur": 5.1, "pointe": 0.2, "anneaux": true},
   "moustaches": true,
-  "cri": {"texte": "Miaou", "type": "miaou", "hauteur": 1.08},
+  "cri": {"texte": "Miaou", "type": "miaou", "son": "chat-roux", "hauteur": 1.08},
   "couleurs": {
     "pelage": "#EE9A48",
     "clair": "#FFF0DC",

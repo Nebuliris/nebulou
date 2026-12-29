@@ -13,7 +13,7 @@
   "oreilles": {"forme": "pointues", "taille": 10, "longueur": 16, "elevation": 48, "ouverture": 0.36},
   "queue": {"forme": "fine", "longueur": 47.5, "epaisseur": 4.4, "pointe": 0.2},
   "moustaches": true,
-  "cri": {"texte": "Mééow", "type": "miaou", "hauteur": 1.22},
+  "cri": {"texte": "Mééow", "type": "miaou", "son": "chat-siamois", "hauteur": 1.22},
   "couleurs": {
     "pelage": "#F1E4CF",
     "tete": "#F3E7D4",

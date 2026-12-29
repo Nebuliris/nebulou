@@ -1,8 +1,10 @@
 using System;
 using System.IO;
 using System.Media;
+using System.Reflection;
 
-// Sons synthétisés : aucun fichier audio. Mêmes recettes que site/js/sons.js.
+// Vrais sons d'animaux intégrés à l'application (dossier sons/), et sons synthétisés pour le reste.
+// Mêmes règles et mêmes recettes que site/js/sons.js.
 static class Sounds
 {
     const int Rate = 22050;
@@ -11,9 +13,24 @@ static class Sounds
     // quoi : patte, ronron, etourdi, reveil ou cri
     public static void Jouer(string quoi, Animal a, double volume)
     {
-        byte[] son = Synthese(quoi == "cri" || quoi == "reveil" ? a.CriType : quoi, a.CriHauteur, quoi == "reveil" ? volume * 0.6 : volume);
+        bool voix = quoi == "cri" || quoi == "reveil"; if (quoi == "reveil") volume *= 0.6;
+        string vrai = voix ? a.CriSon : quoi;
+        byte[] son = vrai != "" && Existe(vrai) ? Enregistrement(vrai, volume) : Synthese(voix ? a.CriType : quoi, a.CriHauteur, volume);
         try { lecteur = new SoundPlayer(new MemoryStream(son)); lecteur.Play(); }
         catch (InvalidOperationException) { } // pas de sortie audio
+    }
+
+    public static bool Existe(string nom) { return Assembly.GetExecutingAssembly().GetManifestResourceInfo(nom + ".wav") != null; }
+
+    // Fichiers WAV en 16 bits : l'en-tête fait 44 octets, les échantillons suivent
+    public static byte[] Enregistrement(string nom, double volume)
+    {
+        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(nom + ".wav"))
+        {
+            var o = new byte[s.Length]; int lu = 0; while (lu < o.Length) lu += s.Read(o, lu, o.Length - lu);
+            for (int i = 44; i + 1 < o.Length; i += 2) { short v = (short)(BitConverter.ToInt16(o, i) * volume); o[i] = (byte)v; o[i + 1] = (byte)(v >> 8); }
+            return o;
+        }
     }
 
     public static byte[] Synthese(string type, double h, double volume)

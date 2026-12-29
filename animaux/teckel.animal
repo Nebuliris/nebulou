@@ -22,5 +22,5 @@
   "queue": {"forme": "fine", "longueur": 29.9, "epaisseur": 4.4, "pointe": 0.6},
   "ventre": 44,
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 20, "elevation": 33, "rayon": 8, "couleur": "#D98F4E"}],
-  "cri": {"texte": "Waf !", "type": "ouaf", "hauteur": 1.35}
+  "cri": {"texte": "Waf !", "type": "ouaf", "son": "teckel", "hauteur": 1.35}
 }

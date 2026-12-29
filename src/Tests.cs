@@ -40,6 +40,9 @@ static class Tests
         Verifier("vide", Refus("") != null); Verifier("tronqué", Refus(bon.Substring(0, bon.Length / 2)) != null); Verifier("autre JSON", Refus("{\"a\":1}") != null); Verifier("liste", Refus("[1,2]") != null);
         Verifier("couleur fausse", (Refus(bon.Replace("#E2642B", "rouge")) ?? "").Contains("couleurs.pelage")); Verifier("nombre géant", (Refus(bon.Replace("\"longueur\": 35.3", "\"longueur\": 1e300")) ?? "").Contains("corps.longueur"));
         Verifier("texte à la place d'un nombre", Refus(bon.Replace("\"longueur\": 35.3", "\"longueur\": \"42\"")) != null); Verifier("id dangereux", Refus(bon.Replace("\"id\": \"renard\"", "\"id\": \"../../x\"")) != null);
+        Verifier("son inconnu", (Refus(bon.Replace("\"type\": \"ouaf\"", "\"type\": \"ouaf\", \"son\": \"licorne\"")) ?? "").Contains("licorne"));
+        int avecSon = 0; foreach (var x in Menagerie.Tous) if (x.CriSon != "") { avecSon++; Verifier("son de " + x.Id, Sounds.Enregistrement(x.CriSon, 0.5).Length > 10000); }
+        Verifier("dix vrais cris et le ronronnement", avecSon == 10 && Sounds.Existe("ronron"));
         Verifier("version future", (Refus(bon.Replace("\"version\": 1", "\"version\": 2")) ?? "").Contains("récente"));
         var alea = new Random(7); int autres = 0;
         for (int k = 0; k < 4000; k++)

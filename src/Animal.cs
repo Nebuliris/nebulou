@@ -23,7 +23,7 @@ public class Animal
     public static readonly string[] Familles = { "chats", "chiens", "araignees", "petits", "sauvages" };
     public static readonly string[] NomsFamilles = { "Chats", "Chiens", "Araignées", "Petits animaux", "Sauvages" };
 
-    public string Id, Nom, Famille, Auteur, CriTexte, CriType;
+    public string Id, Nom, Famille, Auteur, CriTexte, CriType, CriSon;
     public double CriHauteur;
     public bool Araignee, Moustaches, Ajoute; // Ajoute : déposé par l'utilisateur
     public string Chemin;
@@ -138,6 +138,8 @@ public class Animal
 
         var cri = o.Objet("cri");
         a.CriTexte = cri.Texte("texte"); a.CriType = cri.Choix("type", new[] { "miaou", "ouaf", "couic", "grr", "tic" }); a.CriHauteur = cri.Nombre("hauteur", 0.3, 3, 1);
+        a.CriSon = cri.Texte("son", "");
+        if (a.CriSon != "" && !Sounds.Existe(a.CriSon)) throw new FichierInvalide("« cri.son » : le son « " + a.CriSon + " » n'existe pas.");
         if (a.CriTexte.Length > 14) throw new FichierInvalide("« cri.texte » doit faire 14 caractères au maximum.");
 
         n = o.Objet("animations", true);

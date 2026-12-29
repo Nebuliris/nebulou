@@ -13,6 +13,6 @@
   "oreilles": {"forme": "pointues", "taille": 10, "longueur": 12, "elevation": 48, "ouverture": 0.45},
   "queue": {"forme": "fine", "longueur": 44, "epaisseur": 6.2, "pointe": 0.2},
   "moustaches": true,
-  "cri": {"texte": "Mrraou", "type": "miaou", "hauteur": 0.86},
+  "cri": {"texte": "Mrraou", "type": "miaou", "son": "chat-gris", "hauteur": 0.86},
   "couleurs": {"pelage": "#8D97A8", "clair": "#DDE2EA", "yeux": "#F0C24A", "nez": "#5B6270"}
 }

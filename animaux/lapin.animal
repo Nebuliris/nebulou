@@ -15,7 +15,7 @@
   "queue": {"forme": "courte", "longueur": 7.9, "epaisseur": 9.8},
   "ventre": 46,
   "moustaches": true,
-  "cri": {"texte": "Snif", "type": "couic", "hauteur": 0.8},
+  "cri": {"texte": "Snif", "type": "couic", "son": "lapin", "hauteur": 0.8},
   "animations": {
     "marche": {
       "haut": {"m": 4, "a": 7, "n": 1, "positif": true},

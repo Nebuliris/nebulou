@@ -1,6 +1,7 @@
-/* Sons synthétisés dans le navigateur, avec les mêmes recettes que src/Sounds.cs : aucun fichier audio. */
+/* Vrais sons d'animaux (enregistrements.js, chargé seulement quand on active le son) et sons synthétisés pour le reste.
+   Mêmes règles et mêmes recettes que src/Sounds.cs. */
 CC.sons = (function () {
-  let audio = null;
+  let audio = null, vrais = null, demande = null;
   function synthese(type, h) {
     const R = audio.sampleRate, durees = { ronron: 2.2, patte: 0.12, etourdi: 0.9, ouaf: 0.2, couic: 0.22, tic: 0.3, grr: 0.7 };
     const n = Math.floor((durees[type] || 0.55) * R), b = audio.createBuffer(1, n, R), d = b.getChannelData(0), k = 22050 / R, P = 2 * Math.PI;
@@ -21,14 +22,29 @@ CC.sons = (function () {
     }
     return b;
   }
+  function demander() {
+    return demande = demande || new Promise(fini => {
+      const s = document.createElement("script"); s.src = "js/enregistrements.js";
+      s.onload = s.onerror = fini; document.head.append(s); // en cas d'échec, les sons synthétisés prennent le relais
+    });
+  }
   return {
     actif: false,
+    charger(liste) {
+      vrais = {};
+      for (const nom in liste) {
+        const o = Uint8Array.from(atob(liste[nom]), c => c.charCodeAt(0)), e = new Int16Array(o.buffer), b = audio.createBuffer(1, e.length, 22050), d = b.getChannelData(0);
+        for (let i = 0; i < e.length; i++) d[i] = e[i] / 32768;
+        vrais[nom] = b;
+      }
+    },
     // À appeler depuis un clic : les navigateurs n'autorisent le son qu'à la suite d'un geste
-    activer(oui) { this.actif = oui; if (oui) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } },
-    jouer(quoi, animal, volume = 0.4) {
+    activer(oui) { this.actif = oui; if (oui) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); demander(); } },
+    async jouer(quoi, animal, volume = 0.4) {
       if (!this.actif || !audio) return;
-      const s = audio.createBufferSource(), g = audio.createGain(), voix = quoi === "cri" || quoi === "reveil";
-      s.buffer = synthese(voix ? animal.cri.type : quoi, animal.cri.hauteur || 1); g.gain.value = quoi === "reveil" ? volume * 0.6 : volume;
+      if (!vrais) await demander();
+      const s = audio.createBufferSource(), g = audio.createGain(), voix = quoi === "cri" || quoi === "reveil", vrai = vrais && vrais[voix ? animal.cri.son : quoi];
+      s.buffer = vrai || synthese(voix ? animal.cri.type : quoi, animal.cri.hauteur || 1); g.gain.value = quoi === "reveil" ? volume * 0.6 : volume;
       s.connect(g).connect(audio.destination); s.start();
     }
   };
