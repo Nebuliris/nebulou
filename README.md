@@ -1,5 +1,7 @@
 # Nébulou
 
+**Nébulou, votre animal qui vous suit partout**
+
 Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit à vos gestes. L'application est gratuite, sans compte et sans connexion à Internet. Un site en français permet de la découvrir et de jouer avec les animaux dans le navigateur.
 
 Le projet s'appelait Chat Curseur jusqu'à la version 2.2. Nébulou reprend ses réglages au premier lancement.
