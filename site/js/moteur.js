@@ -758,7 +758,7 @@
         x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); const p0 = f.pts[0]; x.moveTo(p0[0], p0[1]); x.lineTo(p0[0], p0[1]); x.closePath(); // ce second contour, vide, évite un défaut des navigateurs sur les formes convexes très fines
         x.fillStyle = f.relief && o.relief !== false ? degrade(x, f, f.h) : css(f.c); x.fill();
       } else if (f.k === "texte") {
-        x.font = "700 " + f.taille + "px Figtree, 'Segoe UI', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = css(f.c); x.fillText(f.s, f.x, f.y + f.taille * 0.04);
+        x.font = "700 " + f.taille + "px Nunito, 'Segoe UI', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = css(f.c); x.fillText(f.s, f.x, f.y + f.taille * 0.04);
       } else {
         chemin(x, f, 0);
         if (f.relief && o.relief !== false) {

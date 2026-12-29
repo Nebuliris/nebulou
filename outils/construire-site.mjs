@@ -1,6 +1,7 @@
 // Prépare le site : regroupe animations et animaux dans site/js/donnees.js, et copie les fichiers à télécharger.
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 const racine = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lire = f => JSON.parse(fs.readFileSync(path.join(racine, f), "utf8"));
@@ -20,9 +21,10 @@ const sortie = path.join(racine, "sortie"), prets = fs.existsSync(sortie) ? fs.r
 for (const [nom, motif] of Object.entries(autres)) { const f = prets.filter(x => motif.test(x)).sort().pop(); if (f) fs.copyFileSync(path.join(sortie, f), path.join(racine, "site/telechargement", nom)); }
 // Le numéro de version dans les liens évite de recevoir d'anciens fichiers gardés en mémoire par le navigateur ou l'hébergeur
 const version = fs.readFileSync(path.join(racine, "src/App.cs"), "utf8").match(/AssemblyVersion\("(\d+\.\d+\.\d+)/)[1];
-for (const f of [...fs.readdirSync(path.join(racine, "site")).filter(x => x.endsWith(".html")), "js/accueil.js"]) {
+const empreinte = f => createHash("sha256").update(fs.readFileSync(path.join(racine, "site", f), "utf8").replace(/\r/g, "")).digest("hex").slice(0, 8); // change dès que le style ou le code change
+for (const f of ["js/accueil.js", ...fs.readdirSync(path.join(racine, "site")).filter(x => x.endsWith(".html"))]) {
   const c = path.join(racine, "site", f), avant = fs.readFileSync(c, "utf8");
-  const apres = avant.replace(/"((?:telechargement|js|css)\/[^"?]+)(?:\?v=[^"]*)?"/g, `"$1?v=${version}"`);
+  const apres = avant.replace(/"((?:telechargement|js|css)\/[^"?]+|logo\.svg)(?:\?v=[^"]*)?"/g, (_, lien) => `"${lien}?v=${lien.startsWith("telechargement") ? version : empreinte(lien)}"`);
   if (apres !== avant) fs.writeFileSync(c, apres);
 }
 console.log(`${animaux.length} animaux, ${fs.existsSync(exe) ? "application copiée" : "application absente"}`);

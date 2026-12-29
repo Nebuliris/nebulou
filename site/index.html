@@ -16,56 +16,59 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Un chat noir, un renard et un lapin sur un socle corail, à côté du nom Nébulou">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#efefed">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="preload" href="polices/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=2.3.2">
+<meta name="theme-color" content="#a99cec">
+<link rel="icon" href="logo.svg?v=a6b8566f" type="image/svg+xml">
+<link rel="preload" href="polices/bagel-fat-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=c2d217ea">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
-<header class="large tete"><a class="marque" href="index.html" aria-current="page"><img src="logo.svg" alt="" width="36" height="36">Nébulou</a><nav aria-label="Principal"><a href="animaux.html">Animaux</a><a href="demo.html">Démo</a><a href="aide.html">Aide</a></nav></header>
-<main id="contenu" class="large">
-<div class="hero">
-<div class="carte promesse">
+<div class="ciel accueil">
+<header class="large tete"><a class="marque" href="index.html" aria-current="page"><img src="logo.svg?v=a6b8566f" alt="" width="44" height="44">Nébulou</a><nav aria-label="Principal"><a href="animaux.html">Animaux</a><a href="demo.html">Démo</a><a href="aide.html">Aide</a></nav></header>
+<main id="contenu">
+<div class="large hero">
+<div class="promesse">
 <h1>Nébulou, votre animal qui vous suit partout</h1>
-<p>Il court derrière votre pointeur, tape quand vous cliquez et s'endort quand vous faites une pause.</p>
-<ul class="forts"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Gratuit, avec les 16 animaux</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Sans compte ni installation</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Fonctionne hors ligne</li></ul>
+<p>Il court derrière votre pointeur, tape quand vous cliquez et s'endort quand vous faites une pause. Gratuit, sans compte et hors ligne.</p>
 <a class="bouton principal" id="telecharger" href="telechargement/Nebulou.exe?v=2.3.2" download>Télécharger pour Windows</a>
-<p class="gris" style="font-size:1rem">Versions <a href="telechargement/Nebulou.exe?v=2.3.2" download>Windows</a>, <a href="telechargement/Nebulou-mac.zip?v=2.3.2" download>Mac</a> et <a href="aide.html#linux">Linux</a>. <a href="aide.html#avertissement">Un avertissement au lancement ?</a></p>
+<p class="versions">Versions <a href="telechargement/Nebulou.exe?v=2.3.2" download>Windows</a>, <a href="telechargement/Nebulou-mac.zip?v=2.3.2" download>Mac</a> et <a href="aide.html#linux">Linux</a>. <a href="aide.html#avertissement">Un avertissement au lancement ?</a></p>
 </div>
-<div class="carte vedette"><div class="socle"></div><canvas id="vedette" role="img" aria-label="Un chat noir assis sur un socle corail regarde votre souris"></canvas></div>
+<div class="vedette"><div class="lune"></div><canvas id="vedette" role="img" aria-label="Un renard assis sur une colline, devant la lune, regarde votre souris"></canvas></div>
 </div>
-
-<div class="visite">
-<h2 class="apparait">Il vit au rythme de vos gestes</h2>
-<div class="piste" aria-hidden="true"><canvas></canvas></div>
-<section class="scene"><div class="texte apparait"><h2>Il réagit à vos gestes</h2><p>Déplacez, cliquez, glissez, faites défiler : à chaque geste sa réaction. Il y a 16 animations, dans 8 directions.</p><a class="bouton" href="demo.html">Jouer avec lui</a></div>
-<div class="fenetre apparait"><div class="zone"><canvas id="gestes" role="img" aria-label="Démonstration animée des réactions du chat"></canvas></div><p class="legende" id="geste">Déplacer : il marche, puis il court</p></div></section>
-<div class="piste" aria-hidden="true"><canvas></canvas></div>
-<section class="scene"><div class="texte apparait"><h2>Choisissez votre animal</h2><p>Chats, chiens, araignées, lapin ou panda : tous sont inclus. Changez ensuite le pelage, les yeux, le contour et la taille.</p><a class="bouton" href="animaux.html">Voir les 16 animaux</a></div>
-<div class="fenetre apparait"><div class="zone" style="margin-bottom:12px"><canvas id="choisi" aria-hidden="true"></canvas></div><p class="legende" id="nom" aria-live="polite" style="padding:0 0 8px;min-height:0">Renard</p><div class="mini" id="mini"></div></div></section>
-<div class="piste" aria-hidden="true"><canvas></canvas></div>
-<section class="scene"><div class="texte apparait"><h2>Le clic reste précis</h2><p>L'animal ne bloque jamais ce qui se trouve dessous. Sous Windows, un petit repère peut remplacer le pointeur : une patte ou un point, et le clic tombe exactement en son centre.</p></div>
-<div class="fenetre apparait"><div class="zone"><canvas id="cible" role="img" aria-label="Le repère en forme de patte clique au centre de chaque cible"></canvas></div></div></section>
-<div class="piste" aria-hidden="true"><canvas></canvas></div>
-<section class="scene"><div class="texte apparait"><h2>Vos réglages, vos pauses</h2><p>Chaque réaction se désactive. Besoin de calme ? <kbd>Ctrl + Alt + C</kbd> le fait disparaître, le même raccourci le ramène. Sur Mac, c'est <kbd>Ctrl + Option + C</kbd>.</p></div>
-<div class="fenetre apparait"><div class="zone"><canvas id="pause" aria-hidden="true"></canvas></div><div style="padding-top:10px"><label class="reglage">Animal en marche<input type="checkbox" id="marche" checked></label><label class="reglage">Faire la sieste<input type="checkbox" id="sieste"></label></div></div></section>
+<div class="collines"></div>
 </div>
 
-<section class="questions"><h2 class="apparait">Questions fréquentes</h2>
-<dl class="apparait">
-<div><dt>Est-ce vraiment gratuit ?</dt><dd>Oui. Tous les animaux et tous les réglages sont inclus, sans paiement, sans compte et sans publicité.</dd></div>
-<div><dt>Est-ce que ça ralentit l'ordinateur ?</dt><dd>Très peu. Sur notre PC de test, il a utilisé environ 6 % d'un seul cœur du processeur en pleine course, et environ 2 % au repos.</dd></div>
-<div><dt>L'application m'espionne-t-elle ?</dt><dd>Non. Elle ne se connecte jamais à Internet et n'enregistre ni la souris ni le clavier. <a href="confidentialite.html">Tout est détaillé ici</a>.</dd></div>
-<div><dt>On le voit dans mes captures d'écran ?</dt><dd>Sous Windows, non, sauf si vous le demandez dans les réglages. Sur Mac et Linux, oui : mettez-le en pause avant la capture.</dd></div>
-<div><dt>Comment retrouver mon pointeur ?</dt><dd>Mettez l'animal en pause ou quittez l'application. Votre pointeur revient aussi si elle est arrêtée de force.</dd></div>
-<div><dt>Et sur Mac ou Linux ?</dt><dd>Oui, avec les mêmes animaux et les mêmes réactions. Il faut macOS 11 ou plus récent, ou Linux avec une session X11. <a href="aide.html#differences">Voir les différences</a>.</dd></div>
-</dl></section>
+<section class="bande pre"><div class="large">
+<div class="entete apparait"><div><h2>Il réagit à vos gestes</h2><p>À chaque geste sa réaction. Il y a 16 animations, dans 8 directions.</p></div><a class="bouton" href="demo.html">Jouer avec lui</a></div>
+<div class="scene"><canvas id="gestes" role="img" aria-label="Démonstration animée des réactions du chat"></canvas></div>
+<ul class="gestes" id="geste"><li><strong>Déplacer</strong>il marche, puis il court</li><li><strong>Cliquer</strong>il donne un coup de patte</li><li><strong>Glisser</strong>il s'agrippe et se balance</li><li><strong>Faire défiler</strong>il roule en boule</li><li><strong>Secouer</strong>il en voit des étoiles</li></ul>
+</div></section>
+
+<section class="bande nuage"><div class="large">
+<div class="choisir"><div class="texte apparait"><h2>Choisissez votre animal</h2><p>Chats, chiens, araignées, lapin ou panda : tous sont inclus. Changez ensuite le pelage, les yeux, le contour et la taille.</p><a class="bouton" href="animaux.html">Voir les 16 animaux</a></div>
+<div class="perchoir"><svg viewBox="0 0 230 92" aria-hidden="true"><path d="M22 90a22 22 0 0 1 2-44 34 34 0 0 1 60-18 42 42 0 0 1 76 14 26 26 0 0 1 44 8 20 20 0 0 1 0 40Z" fill="#fff"/></svg><canvas id="choisi" aria-hidden="true"></canvas><p class="nom" id="nom" aria-live="polite">Lapin</p></div></div>
+<div class="ronde" id="mini" role="group" aria-label="Choisir l'animal"></div>
+</div></section>
+
+<div class="bande nuit"><div class="large">
+<div class="hublots">
+<article><div class="hublot"><canvas id="cible" role="img" aria-label="Le repère en forme de patte clique au centre de chaque étoile"></canvas></div><h2>Le clic reste précis</h2><p>L'animal ne bloque jamais ce qui se trouve dessous. Sous Windows, un petit repère peut remplacer le pointeur : une patte ou un point, et le clic tombe exactement en son centre.</p></article>
+<article><div class="hublot"><canvas id="pause" aria-hidden="true"></canvas></div><h2>Vos réglages, vos pauses</h2><div><p>Chaque réaction se désactive. Besoin de calme ? <kbd>Ctrl + Alt + C</kbd> le fait disparaître, le même raccourci le ramène. Sur Mac, c'est <kbd>Ctrl + Option + C</kbd>.</p><div style="padding-top:12px"><label class="reglage">Animal en marche<input type="checkbox" id="marche" checked></label><label class="reglage">Faire la sieste<input type="checkbox" id="sieste"></label></div></div></article>
+</div>
+<section class="questions"><h2>Questions fréquentes</h2><div>
+<details open><summary>Est-ce vraiment gratuit ?</summary><p>Oui. Tous les animaux et tous les réglages sont inclus, sans paiement, sans compte et sans publicité.</p></details>
+<details><summary>Est-ce que ça ralentit l'ordinateur ?</summary><p>Très peu. Sur notre PC de test, il a utilisé environ 6 % d'un seul cœur du processeur en pleine course, et environ 2 % au repos.</p></details>
+<details><summary>L'application m'espionne-t-elle ?</summary><p>Non. Elle ne se connecte jamais à Internet et n'enregistre ni la souris ni le clavier. <a href="confidentialite.html">Tout est détaillé ici</a>.</p></details>
+<details><summary>On le voit dans mes captures d'écran ?</summary><p>Sous Windows, non, sauf si vous le demandez dans les réglages. Sur Mac et Linux, oui : mettez-le en pause avant la capture.</p></details>
+<details><summary>Comment retrouver mon pointeur ?</summary><p>Mettez l'animal en pause ou quittez l'application. Votre pointeur revient aussi si elle est arrêtée de force.</p></details>
+<details><summary>Et sur Mac ou Linux ?</summary><p>Oui, avec les mêmes animaux et les mêmes réactions. Il faut macOS 11 ou plus récent, ou Linux avec une session X11. <a href="aide.html#differences">Voir les différences</a>.</p></details>
+</div></section>
+</div></div>
 </main>
-<footer class="large pied"><p>Projet indépendant et gratuit. Dessins et code originaux.</p><nav aria-label="Pied de page"><a href="confidentialite.html">Confidentialité</a><a href="aide.html">Aide</a><a href="https://github.com/Nebuliris/nebulou">GitHub</a><a href="https://nebuliris.fr">Fait par Nebuliris</a></nav></footer>
-<script src="js/moteur.js?v=2.3.2"></script>
-<script src="js/donnees.js?v=2.3.2"></script>
-<script src="js/site.js?v=2.3.2"></script>
-<script src="js/accueil.js?v=2.3.2"></script>
+<footer class="bas-page"><div class="large pied"><p>Projet indépendant et gratuit. Dessins et code originaux.</p><nav aria-label="Pied de page"><a href="confidentialite.html">Confidentialité</a><a href="aide.html">Aide</a><a href="https://github.com/Nebuliris/nebulou">GitHub</a><a href="https://nebuliris.fr">Fait par Nebuliris</a></nav></div></footer>
+<script src="js/moteur.js?v=a7c89eca"></script>
+<script src="js/donnees.js?v=715c28ee"></script>
+<script src="js/site.js?v=0e820889"></script>
+<script src="js/accueil.js?v=b4343ef1"></script>
 </body>
 </html>

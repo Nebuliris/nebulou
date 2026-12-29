@@ -3,7 +3,7 @@
   const grille = document.querySelector("#grille"), filtres = document.querySelector("#filtres"), compte = document.querySelector("#compte"), cartes = [];
   for (const a of CC.animaux) {
     const li = document.createElement("li"); li.className = "carte";
-    li.innerHTML = `<button type="button" class="portrait" aria-label="Animer : ${a.nom}"><canvas></canvas></button><h2>${a.nom}</h2><div class="actions"><a class="bouton" href="demo.html?animal=${a.id}" aria-label="Essayer : ${a.nom}">Essayer</a><a class="bouton" href="animaux/${a.id}.animal" download aria-label="Télécharger le fichier : ${a.nom}">Fichier</a></div>`;
+    li.innerHTML = `<button type="button" class="portrait ${a.famille}" aria-label="Animer : ${a.nom}"><canvas></canvas></button><h2>${a.nom}</h2><div class="actions"><a class="bouton" href="demo.html?animal=${a.id}" aria-label="Essayer : ${a.nom}">Essayer</a><a class="bouton" href="animaux/${a.id}.animal" download aria-label="Télécharger le fichier : ${a.nom}">Fichier</a></div>`;
     grille.append(li); cartes.push([li, a.famille]);
     const p = CC.portrait(li.querySelector("canvas"), a, 185, 0.86), b = li.querySelector("button");
     li.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") p.activer(true); });

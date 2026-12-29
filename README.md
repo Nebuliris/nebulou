@@ -124,4 +124,4 @@ Nébulou est sous licence MIT : voir [`LICENSE`](LICENSE). Vous pouvez le réuti
 
 La version Linux contient [QuickJS](https://bellard.org/quickjs/), sous licence MIT : voir [`src/linux/LICENCE-QuickJS.txt`](src/linux/LICENCE-QuickJS.txt).
 
-Le site utilise Figtree, sous licence SIL Open Font : voir [`site/polices/LICENCE-Figtree.txt`](site/polices/LICENCE-Figtree.txt).
+Le site utilise les polices Bagel Fat One et Nunito, sous licence SIL Open Font : voir [`LICENCE-BagelFatOne.txt`](site/polices/LICENCE-BagelFatOne.txt) et [`LICENCE-Nunito.txt`](site/polices/LICENCE-Nunito.txt).
