@@ -1,10 +1,23 @@
 # Chat Curseur
 
-Un petit animal animé suit votre souris sous Windows et réagit à vos gestes. L'application est gratuite, sans compte et sans connexion à Internet. Un site en français permet de la découvrir et de jouer avec les animaux dans le navigateur.
+Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit à vos gestes. L'application est gratuite, sans compte et sans connexion à Internet. Un site en français permet de la découvrir et de jouer avec les animaux dans le navigateur.
 
 Projet indépendant, sans lien avec le site ou l'application Cat cursor.
 
-## Utiliser l'application
+## Télécharger
+
+Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuliris/cat-curso/releases/latest).
+
+| Système | Fichier | Remarque |
+| --- | --- | --- |
+| Windows 10 et 11 | `ChatCurseur.exe` | rien à installer |
+| Mac, macOS 11 ou plus récent | `ChatCurseur-mac.zip` | Intel et Apple Silicon ; au premier lancement : Réglages Système, Confidentialité et sécurité, Ouvrir quand même |
+| Ubuntu 22.04, Debian 12 et plus récents | `ChatCurseur-linux-x64.deb` | session X11 |
+| Autres Linux 64 bits | `ChatCurseur-linux-x64.tar.gz` | session X11, GTK 3 |
+
+Sous Wayland, Linux cache la position de la souris : l'animal ne la suit qu'au-dessus de certains logiciels. Le repère de clic, le choix du raccourci et l'absence dans les captures d'écran n'existent que sous Windows.
+
+## Utiliser l'application sous Windows
 
 Double-cliquez sur [`site/telechargement/ChatCurseur.exe`](site/telechargement/ChatCurseur.exe). Il n'y a rien à installer. L'application n'est pas signée : au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
 
@@ -18,7 +31,7 @@ Ouvrez [`site/index.html`](site/index.html) dans un navigateur. Le site est enti
 
 ## Construire
 
-L'application se compile avec l'outil fourni avec Windows. Le site a besoin de Node.js.
+La version Windows se compile avec l'outil fourni avec Windows. Le site a besoin de Node.js.
 
 ```powershell
 .\build.cmd
@@ -26,6 +39,15 @@ node outils/construire-site.mjs
 ```
 
 La seconde commande copie dans le site les animaux, les animations et l'application. Relancez-la après chaque modification de l'un d'eux.
+
+Les versions Mac et Linux partagent le moteur du site et `src/commun/bureau.js`. GitHub Actions les construit et les essaie (`.github/workflows/construire.yml`). À la main :
+
+```sh
+bash src/mac/construire.sh                        # sur un Mac
+docker build -t chat-curseur-linux src/linux      # Linux
+docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux sh src/linux/construire.sh
+docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux bash src/linux/essayer.sh
+```
 
 ## Tester
 
@@ -48,10 +70,14 @@ node tests/parite.mjs parite.log
 | --- | --- |
 | `animaux/`, `animations.json` | les données communes à l'application et au site |
 | `docs/FORMAT.md` | le format des animaux |
-| `src/` | l'application, en C# |
+| `src/` | l'application Windows, en C# |
+| `src/mac/`, `src/linux/` | les versions Mac (Objective-C) et Linux (C) |
+| `src/commun/` | ce que Mac et Linux partagent |
 | `site/` | le site, prêt à mettre en ligne |
 | `outils/`, `tests/` | la construction du site et les tests |
 
-## Licence de la police
+## Licences
+
+La version Linux contient [QuickJS](https://bellard.org/quickjs/), sous licence MIT : voir [`src/linux/LICENCE-QuickJS.txt`](src/linux/LICENCE-QuickJS.txt).
 
 Le site utilise Figtree, sous licence SIL Open Font : voir [`site/polices/LICENCE-Figtree.txt`](site/polices/LICENCE-Figtree.txt).

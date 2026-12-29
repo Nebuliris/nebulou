@@ -1,6 +1,13 @@
 (function () {
   const $ = s => document.querySelector(s), noir = CC.animaux[0];
 
+  /* Le bouton principal propose la version de l'ordinateur du visiteur */
+  {
+    const u = navigator.userAgent, b = $("#telecharger");
+    if (/Macintosh/.test(u) && !navigator.maxTouchPoints) { b.href = "telechargement/ChatCurseur-mac.zip"; b.textContent = "Télécharger pour Mac"; }
+    else if (/Linux/.test(u) && !/Android/.test(u)) { b.href = "aide.html#linux"; b.removeAttribute("download"); b.textContent = "Télécharger pour Linux"; }
+  }
+
   /* L'animal de l'accueil regarde la souris et se tourne vers elle */
   {
     const c = $("#vedette"), a = new CC.Acteur(noir); let regard = 0, fait = 0; a.avancer(0.3);
