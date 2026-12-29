@@ -43,7 +43,8 @@ public class Rig
     Animal A; double[] P; OptionsRig o; double cap;
     double cf, sf, cc, sc, cy, sy, cb, sb, eX, eY, cF, cZ, bX, bY, c0p; // corps
     double cl, sl, ct, st, ci, si, cInc, sInc, larg, hx, hy, tr;         // tête
-    double as_, co, bo, pe, de, viseX, viseY;
+    double as_, co, bo, pe, de, viseX, viseY, ha, epl;
+    readonly List<V3> frappes = new List<V3>(2); // bout de la patte qui frappe ; D = direction du coup
 
     static double Lerp(double a, double b, double t) { return a + (b - a) * t; }
     static double Borne(double v, double a, double b) { return Math.Max(a, Math.Min(b, v)); }
@@ -86,13 +87,14 @@ public class Rig
         if (coup <= 0.001) return pied;
         V3 v = Dir(0, cote, 0);
         double dx = viseX + v.X * 14 - e.X, dy = viseY + v.Y * 14 - cote * 5 - e.Y, d = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), r = Math.Min(d, portee);
+        if (coup > 0.5) frappes.Add(new V3(e.X + dx / d * r, e.Y + dy / d * r, Math.Atan2(dy, dx)));
         return new V3(Lerp(pied.X, e.X + dx / d * r, coup), Lerp(pied.Y, e.Y + dy / d * r, coup), pied.D);
     }
 
     public void Construire(Animal animal, double[] pose, double capDeg, OptionsRig options)
     {
         A = animal; P = pose; cap = capDeg; o = options;
-        groupes.Clear(); Formes.Clear(); Effets.Clear();
+        groupes.Clear(); frappes.Clear(); Formes.Clear(); Effets.Clear();
         bool ar = A.Araignee;
         int kPelage = o.Pelage >= 0 ? o.Pelage : A.Pelage;
         int kTete = o.Pelage >= 0 || A.Tete < 0 ? kPelage : A.Tete;
@@ -119,8 +121,11 @@ public class Rig
             ruZ = Mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = Mix(H + Q * 0.98, R * 0.95 + La * 0.54, Q * 0.92, Rb, H + R + L * 0.95);
         }
         double haut = P[Canal.Haut], av = P[Canal.Avant];
+        // Le dos s'étire ou se ramasse, en gardant à peu près son volume ; hanches et épaules se balancent
+        double et = P[Canal.Etire] * L * 0.5, vol = 1 - P[Canal.Etire] * 0.22; ha = P[Canal.Hanche]; epl = P[Canal.Epaule];
+        ruF -= et; chF += et;
         ruF += av; chF += av; ruZ += haut + P[Canal.CroupeZ] * H; chZ += haut + P[Canal.PoitrailZ] * H;
-        double gonfle = 1 + P[Canal.Souffle] * 0.018, rR = Lerp(R * (ar ? 1 : 1 + 0.12 * as_), Rb, bo) * gonfle, rQ = Lerp(Q, Rb, bo) * gonfle;
+        double gonfle = 1 + P[Canal.Souffle] * 0.018, rR = Lerp(R * (ar ? 1 : 1 + 0.12 * as_), Rb, bo) * gonfle * vol, rQ = Lerp(Q, Rb, bo) * gonfle * vol;
 
         tr = A.TRayon;
         double hF = Mix(chF - av + A.TAvant, chF - av + A.TAvant * 0.55, chF - av + A.TAvant * 0.9, Rb * 0.42, chF - av + A.TAvant * 0.4) + av + P[Canal.TeteF];
@@ -138,7 +143,7 @@ public class Rig
         bX = c0x * cb - (c0y - pvY) * sb; bY = pvY + c0x * sb + (c0y - pvY) * cb;
         viseX = o.Visee ? o.ViseeX : Math.Cos(cap * RAD) * 60 + 6; viseY = o.Visee ? o.ViseeY : -46;
 
-        V3 ru = Pt(ruF, 0, ruZ), ch = Pt(chF, 0, chZ), hd = Pt(hF, 0, hZ);
+        V3 ru = Pt(ruF, ha, ruZ), ch = Pt(chF, epl, chZ), hd = Pt(hF, epl * 0.6, hZ);
         var torse = NouveauGroupe((ru.D + ch.D) / 2);
         Capsule(torse, ru, rR, ch, rQ, kPelage, true, true);
         double aF = chF - ruF, aZ = chZ - ruZ, an0 = Math.Max(1e-6, Math.Sqrt(aF * aF + aZ * aZ)); aF /= an0; aZ /= an0;
@@ -161,7 +166,7 @@ public class Rig
                     for (int j = 0; j <= 10; j++)
                     {
                         double an = (j / 5.0 - 1) * m.Angle * RAD, s = Math.Sin(an), k = Math.Cos(an), nf = -aZ * k, nz = aF * k;
-                        if (Dir(nf, s, nz).D > 0.06) { V3 q = Pt(Lerp(ruF, chF, u) + nf * r, s * r, Lerp(ruZ, chZ, u) + nz * r); ligne.Add(q.X); ligne.Add(q.Y); }
+                        if (Dir(nf, s, nz).D > 0.06) { V3 q = Pt(Lerp(ruF, chF, u) + nf * r, Lerp(ha, epl, u) + s * r, Lerp(ruZ, chZ, u) + nz * r); ligne.Add(q.X); ligne.Add(q.Y); }
                         else { if (ligne.Count > 2) Trait(torse, ligne.ToArray(), m.Epaisseur, coul); ligne.Clear(); }
                     }
                     if (ligne.Count > 2) Trait(torse, ligne.ToArray(), m.Epaisseur, coul);
@@ -169,7 +174,7 @@ public class Rig
             }
             else
             {
-                double an = m.Azimut * RAD, k = Math.Cos(an); V3 q = Pt(Lerp(ruF, chF, m.U), 0, Lerp(ruZ, chZ, m.U));
+                double an = m.Azimut * RAD, k = Math.Cos(an); V3 q = Pt(Lerp(ruF, chF, m.U), Lerp(ha, epl, m.U), Lerp(ruZ, chZ, m.U));
                 Pastille(torse, q.X, q.Y, Lerp(rR, rQ, m.U), Dir(-aZ * k, Math.Sin(an), aF * k), m.Rayon * RAD, coul);
             }
         }
@@ -209,7 +214,7 @@ public class Rig
             pZ += haut * (1 - pe);
             double eF = Lerp(chF, ruF, 0.1 + i * 0.14), eL = s * Q * 0.6, eZ = Lerp(chZ, ruZ, 0.25);
             double kZ = Math.Max(eZ, pZ) + Mix(G, G * 1.05, G * 0.95, 0, i == 0 ? -G * 0.6 : G * 0.5);
-            V3 e = Pt(eF, eL, eZ), k = Pt(Lerp(eF, pF, 0.52), Lerp(eL, pL, 0.55), kZ), p = Pt(pF, pL, pZ);
+            V3 e = Pt(eF, eL + Lerp(epl, ha, 0.1 + i * 0.14), eZ), k = Pt(Lerp(eF, pF, 0.52), Lerp(eL, pL, 0.55), kZ), p = Pt(pF, pL, pZ);
             double coup = i == 0 ? P[s > 0 ? Canal.CoupG : Canal.CoupD] : 0;
             // Les pattes avant passent derrière la tête : le visage reste visible
             var g = NouveauGroupe(i < 2 ? Math.Min(k.D - 2, hd.D - 1) : k.D - 2);
@@ -242,7 +247,7 @@ public class Rig
                 pZ = Mix(ep, ep, ep * 0.9, Rb * 0.28, ep);
             }
             pF += F * portee; pZ += Z * portee + haut * (1 - pe);
-            V3 e = Pt(avant ? chF : ruF, s * ec * (avant ? 0.9 : 1), avant ? chZ - Q * 0.3 : ruZ - R * 0.2), p = Pt(pF, pL, pZ);
+            V3 e = Pt(avant ? chF : ruF, s * ec * (avant ? 0.9 : 1) + (avant ? epl : ha), avant ? chZ - Q * 0.3 : ruZ - R * 0.2), p = Pt(pF, pL, pZ);
             double coup = i == 0 ? P[Canal.CoupG] : i == 1 ? P[Canal.CoupD] : 0;
             var g = NouveauGroupe(e.D + (avant ? as_ * 9 + co * 6 : as_ * 5) + bo * 4 + (avant ? pe * -30 : 0));
             p = Frappe(s, e, p, coup, 50);
@@ -264,7 +269,7 @@ public class Rig
     {
         const int n = 9;
         var q = A.Queue; double R = A.Croupe, pas = q.Longueur / n, relax = 1 - bo * 0.35, plancher = Math.Max(1, q.Epaisseur);
-        double f = ruF - R * 0.8 * Lerp(1, 0.55, Math.Max(as_, pe)), l = 0, z = ruZ + R * Lerp(0.35, -0.45, Math.Max(as_, co));
+        double f = ruF - R * 0.8 * Lerp(1, 0.55, Math.Max(as_, pe)), l = ha, z = ruZ + R * Lerp(0.35, -0.45, Math.Max(as_, co));
         var pts = new V3[n + 1]; var rs = new double[n + 1];
         for (int i = 0; i <= n; i++)
         {
@@ -273,7 +278,7 @@ public class Rig
             else if (q.Forme == "courte") r *= 1 - u * 0.15;
             else r *= 1 - u * q.Pointe;
             pts[i] = Pt(f, l, z); rs[i] = r;
-            double inc = (P[Canal.QueueHaut] + P[Canal.QueueCourbe] * u + (q.Forme == "boucle" ? 1 : 0) * (60 + 190 * u) * (1 - Math.Max(co, bo))) * RAD, lac = P[Canal.QueueBat] * (u + 0.12) * RAD;
+            double inc = (P[Canal.QueueHaut] + P[Canal.QueueCourbe] * u + (q.Forme == "boucle" ? 1 : 0) * (60 + 190 * u) * (1 - Math.Max(co, bo))) * RAD, lac = (P[Canal.QueueBat] * (u + 0.12) + P[Canal.QueueBout] * u * u) * RAD;
             f -= Math.Cos(inc) * Math.Cos(lac) * pas * relax; l += Math.Cos(inc) * Math.Sin(lac) * pas * relax; z += Math.Sin(inc) * pas * relax;
             z = Lerp(z, Math.Max(z, plancher + haut), (1 - pe) * (1 - bo) * (1 - penche)); // la queue ne passe pas sous le sol
         }
@@ -523,6 +528,14 @@ public class Rig
         {
             double u = (t * 2.2 + i / 3.0) % 1, k = capV * RAD, r = (2 + u * 4) * w;
             Ellipse(Effets, -Math.Cos(k) * (26 + u * 24) + (i - 1) * 3, -Math.Sin(k) * SP * 60 - 3 - u * 6, r, r * 0.8, 0, 0xFFFFFF, false, false, 0.75 * (1 - u) * Math.Min(1, w));
+        }
+        w = P[Canal.Impact];
+        if (w > 0.01) foreach (var f in frappes) for (int i = -1; i <= 1; i++)
+        {
+            double a = f.D + i * 0.62, r = A.Epaisseur + 4 + (1 - w) * 6, l = r + 2 + 5 * w;
+            var p = new[] { f.X + r * Math.Cos(a), f.Y + r * Math.Sin(a), f.X + l * Math.Cos(a), f.Y + l * Math.Sin(a) };
+            if ((p[0] - hx) * (p[0] - hx) + (p[1] - hy) * (p[1] - hy) < tr * tr * 1.35) continue; // jamais sur le visage
+            Trait(Effets, p, 4.6, 0xFFFFFF, w); Trait(Effets, p, 2.2, 0x3B2F2E, w);
         }
         w = P[Canal.Bulle];
         if (w > 0.01)

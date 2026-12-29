@@ -18,6 +18,9 @@
   "cri": {"texte": "Snif"},
   "animations": {
     "marche": {
+      "hanche": 0, "epaule": 0, "tilt": 0, "croupeZ": 0, "poitrailZ": 0,
+      "etire": {"m": 0, "a": 0.16, "n": 1, "p": 0.05},
+      "ecrase": {"m": 0, "a": 0.05, "n": 1, "p": 0.5},
       "haut": {"m": 4, "a": 7, "n": 1, "positif": true},
       "flip": {"m": 0, "a": 5, "n": 1, "p": 0.25},
       "avgF": {"m": 0.1, "a": 0.5, "n": 1},

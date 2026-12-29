@@ -12,11 +12,13 @@ public static class Canal
         "assis", "couche", "boule", "pendu", "haut", "avant", "croupeZ", "poitrailZ", "ecrase", "souffle",
         "flip", "cote", "tour", "balance", "teteF", "teteZ", "tangage", "lacet", "tilt", "yeux", "etourdi", "bouche", "oreilles",
         "queueHaut", "queueCourbe", "queueBat", "avgF", "avgH", "avdF", "avdH", "argF", "argH", "ardF", "ardH", "coupG", "coupD",
-        "etoiles", "zzz", "indicateur", "bulle", "coeurs", "poussiere" };
+        "etoiles", "zzz", "indicateur", "bulle", "coeurs", "poussiere",
+        "etire", "hanche", "epaule", "queueBout", "impact" };
     public const int Assis = 0, Couche = 1, Boule = 2, Pendu = 3, Haut = 4, Avant = 5, CroupeZ = 6, PoitrailZ = 7, Ecrase = 8, Souffle = 9,
         Flip = 10, Cote = 11, Tour = 12, Balance = 13, TeteF = 14, TeteZ = 15, Tangage = 16, Lacet = 17, Tilt = 18, Yeux = 19, Etourdi = 20, Bouche = 21, Oreilles = 22,
         QueueHaut = 23, QueueCourbe = 24, QueueBat = 25, AvgF = 26, CoupG = 34, CoupD = 35,
-        Etoiles = 36, Zzz = 37, Indicateur = 38, Bulle = 39, Coeurs = 40, Poussiere = 41;
+        Etoiles = 36, Zzz = 37, Indicateur = 38, Bulle = 39, Coeurs = 40, Poussiere = 41,
+        Etire = 42, Hanche = 43, Epaule = 44, QueueBout = 45, Impact = 46;
     public static readonly int N = Noms.Length;
 }
 
@@ -123,7 +125,7 @@ public class Acteur
     public bool Pilote;
     public readonly double[] Pose = new double[Canal.N];
     readonly double[] depart = new double[Canal.N], q = new double[Canal.N], ecarts = new double[4]; readonly bool[] touches = new bool[Canal.N];
-    bool enFondu, dessusFin; double fondu, fonduDuree = 0.2, dessusT, dessusPoids;
+    bool enFondu, dessusFin; double elan, fondu, fonduDuree = 0.2, dessusT, dessusPoids;
 
     public Acteur(Animal a) { Animal = a; Anim = Bib.Trouver("assis"); Bib.Echantillonner(Anim, 0, a, Pose, false); }
     public string Id { get { return Anim.Id; } }
@@ -138,7 +140,12 @@ public class Acteur
         Anim = Bib.Trouver(id); T = 0; fondu = 0; fonduDuree = Math.Max(Anim.Fondu, tournait ? 0.34 : 0); Rouleau = 0;
     }
     public void SansFondu() { enFondu = false; }
-    public void Reagir(string id) { Dessus = Bib.Trouver(id); dessusT = 0; dessusFin = false; }
+    public void Reagir(string id)
+    {
+        // Deux réactions coup sur coup : la seconde part de la pose affichée
+        if (Dessus != null) { Array.Copy(Pose, depart, Pose.Length); Array.Clear(ecarts, 0, 4); enFondu = true; fondu = 0; fonduDuree = 0.1; }
+        Dessus = Bib.Trouver(id); dessusT = 0; dessusFin = false;
+    }
     public void Cesser() { dessusFin = true; }
 
     public void Avancer(double dt)
@@ -160,6 +167,8 @@ public class Acteur
             for (int c = 0; c < p.Length; c++) if (touches[c]) p[c] += (q[c] - p[c]) * dessusPoids;
             if (dessusFin && dessusPoids <= 0) Dessus = null;
         }
+        // Dans un virage, la tête part en premier et la queue traîne derrière
+        p[Canal.QueueBat] -= elan; p[Canal.QueueBout] -= elan * 1.3; p[Canal.Lacet] += elan * 0.3;
         if (enFondu)
         {
             fondu += dt;
@@ -178,8 +187,9 @@ public class Acteur
             }
         }
         if (Temps % 4.1 < 0.14) p[Canal.Yeux] *= Math.Abs(Temps % 4.1 / 0.07 - 1);
-        double ec = Ecart(CapCible, Cap);
-        Cap = ((Cap + ec * (1 - Math.Exp(-13 * dt))) % 360 + 360) % 360;
+        double virage = Ecart(CapCible, Cap) * (1 - Math.Exp(-13 * dt));
+        Cap = ((Cap + virage) % 360 + 360) % 360;
+        elan += (Math.Max(-45, Math.Min(45, virage / Math.Max(dt, 1e-4) * 0.06)) - elan) * (1 - Math.Exp(-9 * dt));
     }
     public static double Ecart(double a, double b) { return ((a - b) % 360 + 540) % 360 - 180; }
 }

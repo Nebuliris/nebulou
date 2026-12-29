@@ -64,7 +64,7 @@
       this.pose = echantillonner("assis", 0, animal, {}, false);
       this.depart = null; this.fondu = 0; this.fonduDuree = 0.2;
       this.dessus = null; this.dessusT = 0; this.dessusPoids = 0; this.dessusFin = false;
-      this.rouleau = 0; this.balance = 0; this.vitesse = 1;
+      this.rouleau = 0; this.balance = 0; this.vitesse = 1; this.elan = 0;
     }
     get duree() { return bib.parId[this.id].duree; }
     get finie() { return !bib.parId[this.id].boucle && this.t >= this.duree; }
@@ -75,7 +75,11 @@
       const tournait = this.id === "boule" || this.id === "etourdi" || this.id === "ronron";
       this.id = id; this.t = 0; this.fondu = 0; this.fonduDuree = max(bib.parId[id].fondu, tournait ? 0.34 : 0); this.rouleau = 0;
     }
-    reagir(id) { this.dessus = id; this.dessusT = 0; this.dessusFin = false; }
+    reagir(id) {
+      // Deux réactions coup sur coup : la seconde part de la pose affichée
+      if (this.dessus) { this.depart = Object.assign({}, this.pose); this.ecarts = [0, 0, 0, 0]; this.fondu = 0; this.fonduDuree = 0.1; }
+      this.dessus = id; this.dessusT = 0; this.dessusFin = false;
+    }
     cesser() { this.dessusFin = true; }
     avancer(dt) {
       this.temps += dt;
@@ -96,6 +100,8 @@
         for (const c in q) p[c] = lerp(p[c], q[c], this.dessusPoids);
         if (this.dessusFin && this.dessusPoids <= 0) this.dessus = null;
       }
+      // Dans un virage, la tête part en premier et la queue traîne derrière
+      p.queueBat -= this.elan; p.queueBout -= this.elan * 1.3; p.lacet += this.elan * 0.3;
       if (this.depart) {
         this.fondu += dt;
         const k = this.fondu / this.fonduDuree;
@@ -113,7 +119,9 @@
       if (this.temps % 4.1 < 0.14) p.yeux *= abs(this.temps % 4.1 / 0.07 - 1);
       // Le corps tourne toujours par le plus court chemin
       const ecart = ((this.capCible - this.cap) % 360 + 540) % 360 - 180;
-      this.cap = ((this.cap + ecart * (1 - exp(-13 * dt))) % 360 + 360) % 360;
+      const virage = ecart * (1 - exp(-13 * dt));
+      this.cap = ((this.cap + virage) % 360 + 360) % 360;
+      this.elan += (borne(virage / max(dt, 1e-4) * 0.06, -45, 45) - this.elan) * (1 - exp(-9 * dt));
     }
   }
 
@@ -161,9 +169,12 @@
       ruZ = mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = mix(H + Q * 0.98, R * 0.95 + La * 0.54, Q * 0.92, Rb, H + R + L * 0.95);
     }
     const haut = P.haut, av = P.avant;
+    // Le dos s'étire ou se ramasse, en gardant à peu près son volume ; hanches et épaules se balancent
+    const et = P.etire * L * 0.5, vol = 1 - P.etire * 0.22, ha = P.hanche, epl = P.epaule;
+    ruF -= et; chF += et;
     ruF += av; chF += av; ruZ += haut + P.croupeZ * H; chZ += haut + P.poitrailZ * H;
     const gonfle = 1 + P.souffle * 0.018;
-    const rR = lerp(R * (araignee ? 1 : 1 + 0.12 * as), Rb, bo) * gonfle, rQ = lerp(Q, Rb, bo) * gonfle;
+    const rR = lerp(R * (araignee ? 1 : 1 + 0.12 * as), Rb, bo) * gonfle * vol, rQ = lerp(Q, Rb, bo) * gonfle * vol;
 
     // Tête
     const tr = T.rayon;
@@ -208,14 +219,14 @@
     }
 
     // Torse
-    const ru = pt(ruF, 0, ruZ), ch = pt(chF, 0, chZ), hd = pt(hF, 0, hZ), reperes = [ru, ch, hd]; // reperes : pour les tests
+    const ru = pt(ruF, ha, ruZ), ch = pt(chF, epl, chZ), hd = pt(hF, epl * 0.6, hZ), reperes = [ru, ch, hd]; // reperes : pour les tests
     const torse = groupe((ru[2] + ch[2]) / 2);
     capsule(torse, ru, rR, ch, rQ, K.pelage, true, true);
     {
       let aF = chF - ruF, aZ = chZ - ruZ; const n = max(1e-6, sqrt(aF * aF + aZ * aZ)); aF /= n; aZ /= n;
       const surf = (u, ang) => { // point du torse : u de la croupe (0) au poitrail (1), ang autour du dos
         const r = lerp(rR, rQ, u), s = sin(ang), k = cos(ang), nf = -aZ * k, nz = aF * k;
-        const q = pt(lerp(ruF, chF, u) + nf * r, s * r, lerp(ruZ, chZ, u) + nz * r);
+        const q = pt(lerp(ruF, chF, u) + nf * r, lerp(ha, epl, u) + s * r, lerp(ruZ, chZ, u) + nz * r);
         return [q[0], q[1], dir(nf, s, nz)[2]];
       };
       if (A.ventre) {
@@ -238,7 +249,7 @@
           }
         } else {
           const u = borne(m.u, 0, 1), an = (m.azimut || 0) * RAD, k = cos(an), r = lerp(rR, rQ, u);
-          const q = pt(lerp(ruF, chF, u), 0, lerp(ruZ, chZ, u));
+          const q = pt(lerp(ruF, chF, u), lerp(ha, epl, u), lerp(ruZ, chZ, u));
           pastille(torse, q[0], q[1], r, dir(-aZ * k, sin(an), aF * k), m.rayon * RAD, coul);
         }
       }
@@ -247,10 +258,12 @@
     // Pattes
     const pe2 = [P.avgF, P.avgH, P.avdF, P.avdH, P.argF, P.argH, P.ardF, P.ardH], coups = [P.coupG, P.coupD];
     const portee = H + ep, viseX = o.visee ? o.visee[0] : cos(cap * RAD) * 60 + 6, viseY = o.visee ? o.visee[1] : -46;
+    const frappes = [];
     function frappe(cote, epaule, pied, coup, larg) {
       // Chaque patte vise un peu de son côté : on distingue la gauche de la droite
       if (coup <= 0.001) return pied;
       const v = dir(0, cote, 0), dx = viseX + v[0] * 14 - epaule[0], dy = viseY + v[1] * 14 - cote * 5 - epaule[1], d = max(1, sqrt(dx * dx + dy * dy)), r = min(d, larg);
+      if (coup > 0.5) frappes.push([epaule[0] + dx / d * r, epaule[1] + dy / d * r, atan2(dy, dx)]);
       return [lerp(pied[0], epaule[0] + dx / d * r, coup), lerp(pied[1], epaule[1] + dy / d * r, coup), pied[2]];
     }
     if (araignee) {
@@ -268,7 +281,7 @@
         const hF2 = lerp(chF, ruF, 0.1 + i * 0.14), hL = s * Q * 0.6, hZ2 = lerp(chZ, ruZ, 0.25);
         const kF = lerp(hF2, pF, 0.52), kL = lerp(hL, pL, 0.55);
         const kZ = max(hZ2, pZ2) + mix(C.genou, C.genou * 1.05, C.genou * 0.95, 0, i === 0 ? -C.genou * 0.6 : C.genou * 0.5);
-        const e = pt(hF2, hL, hZ2); let k = pt(kF, kL, kZ), p = pt(pF, pL, pZ2);
+        const e = pt(hF2, hL + lerp(epl, ha, 0.1 + i * 0.14), hZ2); let k = pt(kF, kL, kZ), p = pt(pF, pL, pZ2);
         const coup = i === 0 ? coups[s > 0 ? 0 : 1] : 0;
         // Les pattes avant passent derrière la tête : le visage reste visible
         const g = groupe(i < 2 ? min(k[2] - 2, hd[2] - 1) : k[2] - 2);
@@ -285,7 +298,7 @@
     } else {
       for (let i = 0; i < 4; i++) {
         const avant = i < 2, s = i % 2 === 0 ? 1 : -1, F = pe2[i * 2], Z = max(0, pe2[i * 2 + 1]);
-        const eF = avant ? chF : ruF, eZ = avant ? chZ - Q * 0.3 : ruZ - R * 0.2, eL = s * ec * (avant ? 0.9 : 1);
+        const eF = avant ? chF : ruF, eZ = avant ? chZ - Q * 0.3 : ruZ - R * 0.2, eL = s * ec * (avant ? 0.9 : 1) + (avant ? epl : ha);
         let pF, pL, pZ2;
         if (avant) {
           pF = mix(L / 2, chF - av + Q * 0.35, chF - av + Q + 5, Rb * 0.72, 3) + av;
@@ -320,7 +333,7 @@
     const Qe = A.queue;
     if (Qe && Qe.forme !== "aucune") {
       const n = 9, pas = Qe.longueur / n, relax = 1 - bo * 0.35, pts = [];
-      let f = ruF - R * 0.8 * lerp(1, 0.55, max(as, pe)), l = 0, z = ruZ + R * lerp(0.35, -0.45, max(as, co)), g0 = Qe.forme === "boucle" ? 1 : 0;
+      let f = ruF - R * 0.8 * lerp(1, 0.55, max(as, pe)), l = ha, z = ruZ + R * lerp(0.35, -0.45, max(as, co)), g0 = Qe.forme === "boucle" ? 1 : 0;
       const plancher = max(1, Qe.epaisseur);
       for (let i = 0; i <= n; i++) {
         const u = i / n;
@@ -329,7 +342,7 @@
         else if (Qe.forme === "courte") r *= 1 - u * 0.15;
         else r *= 1 - u * (Qe.pointe || 0.3);
         const q = pt(f, l, z); pts.push([q[0], q[1], q[2], r]);
-        const inc = (P.queueHaut + P.queueCourbe * u + g0 * (60 + 190 * u) * (1 - max(co, bo))) * RAD, lac = P.queueBat * (u + 0.12) * RAD;
+        const inc = (P.queueHaut + P.queueCourbe * u + g0 * (60 + 190 * u) * (1 - max(co, bo))) * RAD, lac = (P.queueBat * (u + 0.12) + P.queueBout * u * u) * RAD;
         f -= cos(inc) * cos(lac) * pas * relax; l += cos(inc) * sin(lac) * pas * relax; z += sin(inc) * pas * relax;
         z = lerp(z, max(z, plancher + haut), (1 - pe) * (1 - bo) * (1 - penche)); // la queue ne passe pas sous le sol
       }
@@ -519,7 +532,7 @@
 
     const sommet = [hx + hautT[0] * tr, hy - tr * max(0.95, -hautT[1])];
     const front = sph(0, 50);
-    return { formes, ombre, effets: effets(A, P, o, { hx, hy, tr, sommet, front, cap: capV }), reperes, prise: griffeZ * CP, tete: [hx, hy, tr] };
+    return { formes, ombre, effets: effets(A, P, o, { hx, hy, tr, sommet, front, cap: capV, frappes, ep }), reperes, prise: griffeZ * CP, tete: [hx, hy, tr] };
   }
 
   // Hauteur, en unités, du point par lequel l'animal s'accroche
@@ -563,6 +576,11 @@
     if (P.poussiere > 0.01) for (let i = 0; i < 3; i++) {
       const u = (t * 2.2 + i / 3) % 1, k = h.cap * RAD, r = (2 + u * 4) * P.poussiere;
       e.push({ k: "ell", x: -cos(k) * (26 + u * 24) + (i - 1) * 3, y: -sin(k) * SP * 60 - 3 - u * 6, rx: r, ry: r * 0.8, ang: 0, c: 0xffffff, a: 0.75 * (1 - u) * min(1, P.poussiere) });
+    }
+    if (P.impact > 0.01) for (const f of h.frappes) for (let i = -1; i <= 1; i++) {
+      const w = P.impact, a = f[2] + i * 0.62, r = h.ep + 4 + (1 - w) * 6, l = r + 2 + 5 * w, p = [[f[0] + r * cos(a), f[1] + r * sin(a)], [f[0] + l * cos(a), f[1] + l * sin(a)]];
+      if ((p[0][0] - h.hx) ** 2 + (p[0][1] - h.hy) ** 2 < h.tr * h.tr * 1.35) continue; // jamais sur le visage
+      e.push({ k: "trait", pts: p, w: 4.6, c: 0xffffff, a: w }); e.push({ k: "trait", pts: p, w: 2.2, c: 0x3b2f2e, a: w });
     }
     if (P.bulle > 0.01) {
       const v = o.volume === undefined ? 0.5 : o.volume, k = P.bulle * (0.62 + v * 0.75), txt = A.cri.texte, s = cos(h.cap * RAD) < -0.3 ? -1 : 1;
