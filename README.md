@@ -4,8 +4,6 @@ Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit 
 
 Le projet s'appelait Chat Curseur jusqu'à la version 2.2. Nébulou reprend ses réglages au premier lancement.
 
-Projet indépendant, sans lien avec le site ou l'application Cat cursor.
-
 ## Télécharger
 
 Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuliris/nebulou/releases/latest).
