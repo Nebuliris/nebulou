@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nebulou.nebuliris.fr/sitemap.xml

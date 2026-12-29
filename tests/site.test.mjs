@@ -27,3 +27,9 @@ test("chaque animal est téléchargeable, à l'identique", () => {
   assert.equal(fichiers.length, 16);
   for (const f of fichiers) assert.equal(lire("animaux/" + f), readFileSync(new URL(f, source), "utf8"), f);
 });
+
+test("le sitemap contient toutes les pages", () => {
+  const urls = [...lire("sitemap.xml").matchAll(/<loc>https:\/\/nebulou\.nebuliris\.fr\/([^<]*)<\/loc>/g)].map(m => m[1] || "index.html");
+  assert.deepEqual(urls.sort(), [...pages].sort());
+  assert.match(lire("robots.txt"), /^Sitemap: https:\/\/nebulou\.nebuliris\.fr\/sitemap\.xml$/m);
+});
