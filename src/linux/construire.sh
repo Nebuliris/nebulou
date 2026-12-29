@@ -5,7 +5,7 @@
 #   docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux sh src/linux/construire.sh
 set -eu
 cd "$(dirname "$0")/../.."
-V=2.0.0
+V=2.1.0
 mkdir -p sortie
 cp src/icone.png sortie/icone.png
 gcc -std=gnu11 -O2 -Wall -Wno-deprecated-declarations -o sortie/chat-curseur src/linux/main.c \
