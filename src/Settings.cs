@@ -16,7 +16,6 @@ public class Settings
     public string RepereColor = "#F2674A";
     public double RepereTaille = 0.8;
     public bool Marche = true, Patte = true, Accroche = true, Attente = true, Boule = true, Etourdi = true, Ronron = true, Sommeil = true, Etirement = true, Voix = true;
-    public bool Son = false; public double Volume = 0.4;
     public int RaccourciModif = 3, RaccourciTouche = 0x43; // Ctrl + Alt + C
     public bool DansCaptures = false;
 
@@ -46,7 +45,7 @@ public class Settings
         }
         if (s.ContourColor == "") s.ContourColor = "#FFFFFF";
         if (s.RepereColor == "") s.RepereColor = "#F2674A";
-        s.Taille = Borne(s.Taille, 0.4, 2); s.RepereTaille = Borne(s.RepereTaille, 0.4, 2); s.Contour = Borne(s.Contour, 0, 6); s.Volume = Borne(s.Volume, 0, 1);
+        s.Taille = Borne(s.Taille, 0.4, 2); s.RepereTaille = Borne(s.RepereTaille, 0.4, 2); s.Contour = Borne(s.Contour, 0, 6);
         if (s.Repere < 0 || s.Repere > 2) s.Repere = 0;
         if (s.RaccourciModif < 1 || s.RaccourciModif > 15 || s.RaccourciTouche < 8 || s.RaccourciTouche > 254) { s.RaccourciModif = 3; s.RaccourciTouche = 0x43; }
         return s;

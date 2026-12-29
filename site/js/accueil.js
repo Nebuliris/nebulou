@@ -65,9 +65,9 @@
     });
   }
 
-  /* Scène 4 : son, sieste et pause fonctionnent vraiment */
+  /* Scène 4 : sieste et pause fonctionnent vraiment */
   {
-    const a = new CC.Acteur(CC.trouver("teckel")); a.avancer(0.3); let alpha = 1; const marche = $("#marche"), sieste = $("#sieste"), son = $("#son");
+    const a = new CC.Acteur(CC.trouver("teckel")); a.avancer(0.3); let alpha = 1; const marche = $("#marche"), sieste = $("#sieste");
     const p = CC.animer($("#pause"), (x, l, h, dt) => {
       alpha += ((marche.checked ? 1 : 0) - alpha) * (dt ? Math.min(1, dt * 9) : 1);
       a.jouer(sieste.checked ? "dort" : "assis"); a.avancer(dt); if (!dt) a.avancer(1);
@@ -75,7 +75,6 @@
       if (alpha > 0.02) { x.translate(0, (1 - alpha) * 30); CC.peindre(x, CC.construire(a.animal, a.pose, a.cap, { temps: a.temps })); }
       if (alpha < 0.98) { x.globalAlpha = 1 - alpha; x.fillStyle = "#fff"; x.strokeStyle = "#1b1b1f"; x.lineWidth = 3; x.lineJoin = "round"; x.beginPath(); for (const q of [[-14, -78], [-14, -30], [-3, -40], [5, -21], [12, -24], [4, -42], [19, -43]]) x.lineTo(q[0], q[1]); x.closePath(); x.fill(); x.stroke(); }
     });
-    son.addEventListener("change", () => { CC.sons.activer(son.checked); if (son.checked) { a.reagir("miaule"); CC.sons.jouer("cri", a.animal); } p.redessiner(); });
     marche.addEventListener("change", p.redessiner); sieste.addEventListener("change", p.redessiner);
   }
 

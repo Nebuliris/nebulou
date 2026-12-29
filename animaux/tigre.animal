@@ -27,5 +27,5 @@
     {"zone": "tete", "type": "rayures", "epaisseur": 3.6},
     {"zone": "tete", "type": "tache", "azimut": 26, "elevation": 24, "rayon": 11, "couleur": "#FFF6E8"}
   ],
-  "cri": {"texte": "Grrr", "type": "grr", "hauteur": 1}
+  "cri": {"texte": "Grrr"}
 }

@@ -25,5 +25,5 @@
   "oreilles": {"forme": "rondes", "taille": 8.4, "longueur": 5, "elevation": 45, "ouverture": 0.65},
   "queue": {"forme": "courte", "longueur": 5.3, "epaisseur": 7.5},
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 28, "elevation": 1, "rayon": 20}],
-  "cri": {"texte": "Hmmf", "type": "grr", "hauteur": 1.35}
+  "cri": {"texte": "Hmmf"}
 }

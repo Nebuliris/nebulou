@@ -68,9 +68,7 @@ Un motif indique sa `zone` (`corps` ou `tete`), son `type` et, s'il le faut, sa 
 
 Les couleurs s'écrivent `#RRVVBB`. `pelage` et `yeux` sont obligatoires. `clair`, `interieur`, `motif`, `nez`, `tete`, `pattes`, `membres`, `oreilles`, `queue` et `bout` sont facultatives.
 
-`cri` contient `texte` (14 caractères au maximum, affiché dans la bulle), `type` (`miaou`, `ouaf`, `couic`, `grr`, `tic`) et `hauteur` (0,3 à 3, facultatif) pour un son plus grave ou plus aigu.
-
-Ajoutez `son` pour utiliser un vrai enregistrement à la place du son fabriqué. Les noms possibles sont ceux des fichiers du dossier [`sons/`](../sons), sans `.wav` : par exemple `"son": "chat-noir"`. `type` reste obligatoire.
+`cri` contient `texte` : le mot affiché dans la bulle, 14 caractères au maximum.
 
 ## Animations
 

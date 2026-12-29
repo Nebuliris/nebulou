@@ -627,14 +627,13 @@
   class Comportement {
     constructor(animal) {
       this.acteur = new Acteur(animal); this.acteur.pilote = true;
-      this.x = this.y = 0; this.pret = false; this.son = null;
+      this.x = this.y = 0; this.pret = false;
       this.options = { patte: true, boule: true, accroche: true, etourdi: true, ronron: true, sommeil: true, etirement: true, attente: true, voix: true, marche: true };
       this.repos = 0; this.trajet = 0; this.tours = []; this.balV = 0; this.bal = 0; this.rouleV = 0; this.rouleT = 0;
       this.bas = false; this.tient = false; this.cote = -1; this.marche = false; this.court = false; this.visee = [40, -30]; this.temps = 0; this.dir = 1; this.regard = 0;
     }
     get animal() { return this.acteur.animal; }
     set animal(a) { this.acteur.animal = a; }
-    sonner(s) { if (this.son) this.son(s); }
     /* e : x, y, bas, clicG, clicD, clicM, molette, attente, volume (bool), gauche, haut, droite, basEcran */
     pas(dt, e, s) {
       const A = this.acteur, O = this.options, X = Math.abs;
@@ -656,8 +655,8 @@
       }
       while (this.tours.length && this.temps - this.tours[0][0] > 2.4) this.tours.shift();
       const forts = this.tours.filter(t => this.temps - t[0] <= 1 && t[1] > 50).length, n = this.tours.length;
-      if (O.etourdi && !e.bas && forts >= 6 && A.id !== "etourdi") { A.jouer("etourdi"); this.tours = []; this.sonner("etourdi"); }
-      else if (O.ronron && !e.bas && n >= 5 && this.tours[n - 1][0] - this.tours[n - 5][0] >= 0.95 && A.id !== "ronron" && A.id !== "etourdi") { A.jouer("ronron"); this.tours = []; this.sonner("ronron"); }
+      if (O.etourdi && !e.bas && forts >= 6 && A.id !== "etourdi") { A.jouer("etourdi"); this.tours = []; }
+      else if (O.ronron && !e.bas && n >= 5 && this.tours[n - 1][0] - this.tours[n - 5][0] >= 0.95 && A.id !== "ronron" && A.id !== "etourdi") { A.jouer("ronron"); this.tours = []; }
 
       if (e.bas && !this.bas) { this.px = e.x; this.py = e.y; }
       this.bas = !!e.bas;
@@ -666,9 +665,9 @@
       if (this.tient && !peut) { this.tient = false; if (A.id === "accroche") A.jouer("bond"); this.marche = false; }
 
       if (clic && O.patte && !this.tient && A.id !== "etourdi" && A.id !== "boule") {
-        A.reagir(e.clicM || (e.clicG && e.clicD) ? "deux-pattes" : e.clicG ? "patte-gauche" : "patte-droite"); this.sonner("patte");
+        A.reagir(e.clicM || (e.clicG && e.clicD) ? "deux-pattes" : e.clicG ? "patte-gauche" : "patte-droite");
       }
-      if (e.volume && O.voix) { A.reagir("miaule"); this.sonner("cri"); }
+      if (e.volume && O.voix) { A.reagir("miaule"); }
       const attend = O.attente && e.attente;
       if (attend && !A.dessus) A.reagir("attente");
       if (!attend && A.dessus === "attente") A.cesser();
@@ -686,7 +685,7 @@
       const id = A.id, joue = (id === "etourdi" || id === "ronron" || id === "bond" || id === "reveil") && !A.finie;
       if (this.tient) { this.x = e.x; this.y = e.y + prise(A.animal) * s; A.capCible = this.dir > 0 ? 45 : 135; }
       else if (id === "boule" || joue) { /* il finit son geste sur place */ }
-      else if (dormait && actif && O.etirement) { A.jouer("reveil"); this.sonner("reveil"); }
+      else if (dormait && actif && O.etirement) { A.jouer("reveil"); }
       else this.suivre(dt, e, s);
       A.avancer(dt);
       this.visee = [(e.x - this.x) / s, (e.y - this.y) / s];
@@ -719,7 +718,7 @@
         return;
       }
       A.vitesse = 1; this.dir = -this.cote; A.capCible = this.cote < 0 ? 45 : 135;
-      if (this.options.sommeil && this.repos > 8) { if (A.id !== "dort") { A.jouer("dort"); this.sonner("ronron"); } }
+      if (this.options.sommeil && this.repos > 8) { if (A.id !== "dort") { A.jouer("dort"); } }
       else if (this.options.sommeil && this.repos > 4.5) A.jouer("couche");
       else A.jouer("assis");
     }

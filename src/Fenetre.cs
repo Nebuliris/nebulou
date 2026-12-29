@@ -300,9 +300,6 @@ class Fenetre
         else
         {
             Sous(p, "Raccourci marche/arrêt", 10); BoutonRaccourci(p);
-            Sous(p, "Sons", 20);
-            Bascule(p, "Activer les sons", s.Son, delegate(bool v) { s.Son = v; Appliquer(false); if (v) Sounds.Jouer("cri", Actuel, s.Volume); });
-            Curseur(p, "Volume", s.Volume, 0, 1, delegate(double v) { return Math.Round(v * 100) + " %"; }, delegate(double v) { s.Volume = v; Appliquer(false); });
             Sous(p, "Windows", 20);
             bool auto = false; try { auto = Demarrage.Actif; } catch (UnauthorizedAccessException) { }
             CheckBox c = null;

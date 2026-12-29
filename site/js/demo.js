@@ -2,7 +2,6 @@
   const $ = s => document.querySelector(s), terrain = $("#terrain"), canvas = $("#jeu");
   const jeu = new CC.Comportement(CC.trouver(new URLSearchParams(location.search).get("animal"))); window.demo = jeu;
   const m = { x: null, y: 0, bas: false, clics: [], molette: 0, voix: false, tactile: false }; let force = null, L = 0, H = 0, attrapees = 0, dehors = true;
-  jeu.son = q => CC.sons.jouer(q, jeu.animal);
   const pelote = { la: false, x: 0, y: 0, vx: 0, vy: 0, angle: 0, prise: false, fin: 0 }, R = 21;
 
   const place = e => { const r = canvas.getBoundingClientRect(); m.x = e.clientX - r.left; m.y = e.clientY - r.top; m.tactile = e.pointerType !== "mouse"; dehors = false; };
@@ -51,8 +50,8 @@
       jeu.pas(dt, e, s);
       if (chasse && id !== "bond" && Math.hypot(pelote.x - jeu.x, pelote.y + R - jeu.y) < 78 * s && Math.abs(pelote.vy) < 260) {
         jeu.acteur.jouer("bond", true); jeu.acteur.capCible = pelote.x > jeu.x ? 45 : 135;
-        if (Math.random() < 0.55) { pelote.fin = 1.3; attrapees++; $("#score").textContent = attrapees + (attrapees > 1 ? " pelotes attrapées" : " pelote attrapée"); jeu.sonner("cri"); }
-        else { pelote.vx = Math.sign(pelote.x - jeu.x || 1) * (300 + Math.random() * 240); pelote.vy = -280 - Math.random() * 160; jeu.sonner("patte"); }
+        if (Math.random() < 0.55) { pelote.fin = 1.3; attrapees++; $("#score").textContent = attrapees + (attrapees > 1 ? " pelotes attrapées" : " pelote attrapée"); }
+        else { pelote.vx = Math.sign(pelote.x - jeu.x || 1) * (300 + Math.random() * 240); pelote.vy = -280 - Math.random() * 160; }
       }
     } else if (!jeu.pret) for (let k = 0; k < 40; k++) jeu.pas(0.016, e, s);
     const boule = () => {
@@ -73,13 +72,12 @@
       const a = jeu.acteur; force = null; jeu.repos = 0;
       if (id === "accroche") force = { id, t: 1.8 }; else if (id === "attente") force = { id, t: 2.4 };
       else if (id === "boule") { a.jouer("boule", true); jeu.rouleT = 1.1; jeu.rouleV = 620; }
-      else if (id === "dort") { jeu.marche = false; a.jouer("dort"); jeu.repos = 9; jeu.sonner("ronron"); }
-      else if (id === "miaule") { a.reagir(id); jeu.sonner("cri"); }
-      else if (id.includes("patte")) { a.reagir(id); jeu.sonner("patte"); } else { a.jouer(id, true); jeu.sonner(id); }
+      else if (id === "dort") { jeu.marche = false; a.jouer("dort"); jeu.repos = 9; }
+      else if (id === "miaule") { a.reagir(id); }
+      else if (id.includes("patte")) { a.reagir(id); } else { a.jouer(id, true); }
     });
   }
   CC.choix($("#animaux"), CC.animaux, jeu.animal, a => { jeu.animal = a; $("#nom").textContent = a.nom; if (jeu.acteur.id !== "accroche") jeu.acteur.jouer("bond", true); });
   $("#nom").textContent = jeu.animal.nom;
   $("#pelote").addEventListener("click", lancer);
-  const son = $("#son"); son.addEventListener("click", () => { const o = son.getAttribute("aria-pressed") !== "true"; son.setAttribute("aria-pressed", o); son.textContent = o ? "Son activé" : "Son coupé"; CC.sons.activer(o); if (o) jeu.sonner("cri"); });
 })();

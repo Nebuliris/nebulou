@@ -15,7 +15,6 @@ public class Comportement
     const double RAD = Math.PI / 180;
     public readonly Acteur Acteur;
     public double X, Y, Regard, ViseeX = 40, ViseeY = -30, Balancement;
-    public Action<string> Son;
 
     bool pret, bas, tient, marche, court; int cote = -1, dir = 1;
     double lx, ly, px, py, temps, repos, trajet, balV, rouleV, rouleT;
@@ -24,7 +23,6 @@ public class Comportement
     public Comportement(Animal a) { Acteur = new Acteur(a) { Pilote = true }; }
     public bool EnMarche { get { return marche; } }
     public double Repos { get { return repos; } }
-    void Sonner(string s) { if (Son != null) Son(s); }
     static double Borne(double v, double a, double b) { return Math.Max(a, Math.Min(b, v)); }
 
     public void Pas(double dt, Entree e, double s, Settings o)
@@ -50,8 +48,8 @@ public class Comportement
         while (tours.Count > 0 && temps - tours[0][0] > 2.4) tours.RemoveAt(0);
         int forts = 0, n = tours.Count;
         foreach (var t in tours) if (temps - t[0] <= 1 && t[1] > 50) forts++;
-        if (o.Etourdi && !e.Bas && forts >= 6 && A.Id != "etourdi") { A.Jouer("etourdi"); tours.Clear(); Sonner("etourdi"); }
-        else if (o.Ronron && !e.Bas && n >= 5 && tours[n - 1][0] - tours[n - 5][0] >= 0.95 && A.Id != "ronron" && A.Id != "etourdi") { A.Jouer("ronron"); tours.Clear(); Sonner("ronron"); }
+        if (o.Etourdi && !e.Bas && forts >= 6 && A.Id != "etourdi") { A.Jouer("etourdi"); tours.Clear(); }
+        else if (o.Ronron && !e.Bas && n >= 5 && tours[n - 1][0] - tours[n - 5][0] >= 0.95 && A.Id != "ronron" && A.Id != "etourdi") { A.Jouer("ronron"); tours.Clear(); }
 
         if (e.Bas && !bas) { px = e.X; py = e.Y; }
         bas = e.Bas;
@@ -61,9 +59,9 @@ public class Comportement
 
         if (clic && o.Patte && !tient && A.Id != "etourdi" && A.Id != "boule")
         {
-            A.Reagir(e.ClicM || (e.ClicG && e.ClicD) ? "deux-pattes" : e.ClicG ? "patte-gauche" : "patte-droite"); Sonner("patte");
+            A.Reagir(e.ClicM || (e.ClicG && e.ClicD) ? "deux-pattes" : e.ClicG ? "patte-gauche" : "patte-droite");
         }
-        if (e.Volume && o.Voix) { A.Reagir("miaule"); Sonner("cri"); }
+        if (e.Volume && o.Voix) { A.Reagir("miaule"); }
         bool attend = o.Attente && e.Attente;
         if (attend && A.Dessus == null) A.Reagir("attente");
         if (!attend && A.DessusId == "attente") A.Cesser();
@@ -83,7 +81,7 @@ public class Comportement
         string id = A.Id; bool joue = (id == "etourdi" || id == "ronron" || id == "bond" || id == "reveil") && !A.Finie;
         if (tient) { X = e.X; Y = e.Y + Rig.PriseDe(A.Animal) * s; A.CapCible = dir > 0 ? 45 : 135; }
         else if (id == "boule" || joue) { } // il finit son geste sur place
-        else if (dormait && actif && o.Etirement) { A.Jouer("reveil"); Sonner("reveil"); }
+        else if (dormait && actif && o.Etirement) { A.Jouer("reveil"); }
         else Suivre(dt, e, s, o);
         A.Avancer(dt);
         ViseeX = (e.X - X) / s; ViseeY = (e.Y - Y) / s;
@@ -120,7 +118,7 @@ public class Comportement
             return;
         }
         A.Vitesse = 1; dir = -cote; A.CapCible = cote < 0 ? 45 : 135;
-        if (o.Sommeil && repos > 8) { if (A.Id != "dort") { A.Jouer("dort"); Sonner("ronron"); } }
+        if (o.Sommeil && repos > 8) { if (A.Id != "dort") { A.Jouer("dort"); } }
         else if (o.Sommeil && repos > 4.5) A.Jouer("couche");
         else A.Jouer("assis");
     }

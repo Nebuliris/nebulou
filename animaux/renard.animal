@@ -23,5 +23,5 @@
   "queue": {"forme": "touffue", "longueur": 42.2, "epaisseur": 11.5, "bout": 3},
   "ventre": 46,
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 46, "elevation": -22, "rayon": 24, "couleur": "#FFF3E6"}],
-  "cri": {"texte": "Yip !", "type": "ouaf", "hauteur": 1.7}
+  "cri": {"texte": "Yip !"}
 }

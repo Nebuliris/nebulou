@@ -23,5 +23,5 @@
   "ventre": 56,
   "moustaches": true,
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 52, "elevation": -26, "rayon": 22, "couleur": "#FFF7EA"}],
-  "cri": {"texte": "Pouic", "type": "couic", "hauteur": 1.45}
+  "cri": {"texte": "Pouic"}
 }

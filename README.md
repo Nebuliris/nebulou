@@ -25,7 +25,7 @@ L'application se compile avec l'outil fourni avec Windows. Le site a besoin de N
 node outils/construire-site.mjs
 ```
 
-La seconde commande copie dans le site les animaux, les animations, les sons et l'application. Relancez-la après chaque modification de l'un d'eux.
+La seconde commande copie dans le site les animaux, les animations et l'application. Relancez-la après chaque modification de l'un d'eux.
 
 ## Tester
 
@@ -47,7 +47,6 @@ node tests/parite.mjs parite.log
 | Dossier | Contenu |
 | --- | --- |
 | `animaux/`, `animations.json` | les données communes à l'application et au site |
-| `sons/` | les vrais sons d'animaux, en domaine public (voir `sons/CREDITS.md`) |
 | `docs/FORMAT.md` | le format des animaux |
 | `src/` | l'application, en C# |
 | `site/` | le site, prêt à mettre en ligne |

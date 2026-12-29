@@ -25,5 +25,5 @@
     {"zone": "corps", "type": "tache", "u": 0, "azimut": 0, "rayon": 14}
   ],
   "crochets": 5,
-  "cri": {"texte": "Tic tic", "type": "tic", "hauteur": 1}
+  "cri": {"texte": "Tic tic"}
 }

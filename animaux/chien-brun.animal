@@ -21,5 +21,5 @@
   "oreilles": {"forme": "tombantes", "taille": 7.6, "longueur": 15, "elevation": 36, "ouverture": 0.42, "azimut": 106},
   "queue": {"forme": "fine", "longueur": 28.2, "epaisseur": 5.8, "pointe": 0.45},
   "ventre": 42,
-  "cri": {"texte": "Ouaf !", "type": "ouaf", "son": "chien-brun", "hauteur": 1}
+  "cri": {"texte": "Ouaf !"}
 }

@@ -31,5 +31,5 @@
     {"zone": "tete", "type": "tache", "elevation": 56, "rayon": 17}
   ],
   "crochets": 4,
-  "cri": {"texte": "Tictac", "type": "tic", "hauteur": 1.4}
+  "cri": {"texte": "Tictac"}
 }

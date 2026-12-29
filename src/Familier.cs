@@ -46,7 +46,6 @@ class Familier : Forms.NativeWindow
 
         var rig = new Rig(); var options = new OptionsRig(); var peintre = new Peintre(); Native.Toile toile = null;
         var jeu = new Comportement(animal); var montre = Stopwatch.StartNew();
-        jeu.Son = delegate(string quoi) { var r = reglages; if (r.Son) Sounds.Jouer(quoi, animal, r.Volume); };
         double avant = 0, dessus = -1, attenteDepuis = -1, voixDepuis = -1, volumeLu = -1; bool visible = false, toucheVolume = false; int ax = 0, ay = 0;
         while (!fini)
         {

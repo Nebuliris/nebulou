@@ -27,16 +27,3 @@ test("chaque animal est téléchargeable, à l'identique", () => {
   assert.equal(fichiers.length, 16);
   for (const f of fichiers) assert.equal(lire("animaux/" + f), readFileSync(new URL(f, source), "utf8"), f);
 });
-
-test("chaque vrai cri existe, est crédité et arrive intact sur le site", () => {
-  const racine = new URL("../", import.meta.url), credits = readFileSync(new URL("sons/CREDITS.md", racine), "utf8");
-  let recus; new Function("CC", lire("js/enregistrements.js"))({ sons: { charger: l => { recus = l; } } });
-  const utilises = readdirSync(new URL("animaux/", racine)).map(f => JSON.parse(readFileSync(new URL("animaux/" + f, racine), "utf8")).cri.son).filter(Boolean);
-  assert.deepEqual([...utilises, "ronron"].sort(), Object.keys(recus).sort());
-  for (const nom in recus) {
-    const wav = readFileSync(new URL(`sons/${nom}.wav`, racine));
-    assert.ok(credits.includes(`\`${nom}.wav\``), nom);
-    assert.deepEqual([wav.readUInt16LE(22), wav.readUInt32LE(24), wav.readUInt16LE(34), wav.toString("latin1", 36, 40)], [1, 22050, 16, "data"], nom);
-    assert.ok(wav.subarray(44).equals(Buffer.from(recus[nom], "base64")), nom);
-  }
-});

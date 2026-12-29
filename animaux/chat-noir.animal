@@ -13,6 +13,6 @@
   "oreilles": {"forme": "pointues", "taille": 10, "longueur": 15, "elevation": 48, "ouverture": 0.36},
   "queue": {"forme": "fine", "longueur": 44, "epaisseur": 5.1, "pointe": 0.2},
   "moustaches": true,
-  "cri": {"texte": "Miaou", "type": "miaou", "son": "chat-noir", "hauteur": 1},
+  "cri": {"texte": "Miaou"},
   "couleurs": {"pelage": "#2A2A33", "clair": "#454552", "yeux": "#F2B632", "nez": "#F08A96"}
 }
