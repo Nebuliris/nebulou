@@ -35,7 +35,9 @@ public class Rig
 {
     const double RAD = Math.PI / 180;
     static readonly double CP = Math.Cos(18 * RAD), SP = Math.Sin(18 * RAD);
-    class Groupe { public double Prof, X, Y; public int N, Bloc; // Bloc : 1 cou, 2 torse, 3 tête, 0 patte, -1 queue ; X, Y : du corps vers le bout
+    class Morceau { public Forme F; public int[] O; public double U; } // O : les groupes traversés ; U : le rang dans le premier
+    class Groupe { public readonly List<Morceau> T = new List<Morceau>(); // le groupe et ce qui dépasse déjà devant lui
+        public double Prof, X, Y; public int N, Bloc; // Bloc : 1 cou, 2 torse, 3 tête, 0 patte, -1 queue ; X, Y : du corps vers le bout
         public List<Forme> F = new List<Forme>(24); }
 
     public readonly List<Forme> Formes = new List<Forme>(120), Effets = new List<Forme>(24);
@@ -124,9 +126,9 @@ public class Rig
     }
     static void Couper(List<Forme> sortie, Forme f, double nx, double ny, double c) // garde le côté où x * nx + y * ny > c
     {
-        double e0 = 1e9, e1 = -1e9; Etendue(f, nx, ny, ref e0, ref e1);
+        double e0 = 1e9, e1 = -1e9; Etendue(f, nx, ny, ref e0, ref e1); c += 1e-6; // un point pile sur la coupe est du côté caché, quel que soit l'arrondi
         if (e1 <= c) return;
-        if (e0 >= c) { Forme n = f.Copie(); n.Ext = false; sortie.Add(n); return; }
+        if (e0 >= c - 2e-6) { Forme n = f.Copie(); n.Ext = false; sortie.Add(n); return; }
         bool ligne = f.G == Genre.Trait; double[] p = ligne || f.G == Genre.Poly ? f.Pts : Polygone(f); int m = p.Length / 2; var q = new List<double>(p.Length + 4);
         for (int i = 0; i < m; i++)
         {
@@ -141,43 +143,59 @@ public class Rig
             }
         }
         if (ligne) { if (q.Count > 2) Trait(sortie, q.ToArray(), f.Largeur, f.C, f.Alpha); return; }
+        var v2 = new List<double>(q.Count); // deux points presque confondus feraient déraper le tracé
+        for (int i = 0; i < q.Count; i += 2) if (v2.Count == 0 || Loin(q[i], q[i + 1], v2[v2.Count - 2], v2[v2.Count - 1])) Point(v2, q[i], q[i + 1]);
+        while (v2.Count > 2 && !Loin(v2[0], v2[1], v2[v2.Count - 2], v2[v2.Count - 1])) v2.RemoveRange(v2.Count - 2, 2);
+        q = v2;
         if (q.Count <= 4) return;
         double h1 = f.Haut, h2 = f.Bas;
         if (!(h1 < h2)) { bool l = f.G == Genre.Ellipse; h1 = l ? f.Y1 - f.R2 : Math.Min(f.Y1 - f.R1, f.Y2 - f.R2); h2 = l ? f.Y1 + f.R2 : Math.Max(f.Y1 + f.R1, f.Y2 + f.R2); }
         sortie.Add(new Forme { G = Genre.Poly, Pts = q.ToArray(), C = f.C, Alpha = f.Alpha, Relief = f.Relief, Haut = h1, Bas = h2 });
     }
-    static void Decouvrir(List<Forme> sortie, List<Forme> formes, double x, double y, double k, List<Forme> obstacle) // k : 0 caché par l'obstacle, 1 entièrement devant
+    static bool Loin(double ax, double ay, double bx, double by) { return Math.Abs(ax - bx) + Math.Abs(ay - by) > 0.2; }
+    // Droite qui découvre une partie devant un obstacle. k : 0 cachée, 1 entièrement devant
+    class Droite { public double Nx, Ny, C, B, P0, P1; }
+    static Droite Tracer(List<Forme> formes, double x, double y, double k, List<Forme> obstacle)
     {
-        double n = Math.Sqrt(x * x + y * y); if (k <= 0 || n < 1e-6) return;
-        double nx = x / n, ny = y / n, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+        double n = Math.Sqrt(x * x + y * y); if (k <= 0 || n < 1e-6) return null;
+        double nx = x / n, ny = y / n, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, p0 = 1e9, p1 = -1e9;
         foreach (var f in formes) Etendue(f, nx, ny, ref a0, ref a1);
-        foreach (var f in obstacle) if (f.Ext) Etendue(f, nx, ny, ref b0, ref b1);
-        double h = Math.Min(a1, b1), l = Math.Max(a0, b0); if (h <= l) return;
-        var bande = new List<Forme>(formes.Count); // seulement à hauteur de l'obstacle, pour ne pas recouvrir le reste
-        foreach (var f in formes) Couper(bande, f, nx, ny, Lerp(h, l, k));
-        foreach (var f in bande) Couper(sortie, f, -nx, -ny, -b1);
+        foreach (var f in obstacle) if (f.Ext) { Etendue(f, nx, ny, ref b0, ref b1); Etendue(f, -ny, nx, ref p0, ref p1); }
+        double h = Math.Min(a1, b1);
+        return h > b0 ? new Droite { Nx = nx, Ny = ny, C = Lerp(h + 4, b0, k), B = b1, P0 = p0, P1 = p1 } : null;
     }
-    // Ligne peinte sur une surface ronde : coupée juste à l'horizon, et de plus en plus fine avant de disparaître
-    static void FinRuban(List<Forme> g, List<double> l, double w, int c)
+    static List<Forme> Tour(List<Forme> l, double x, double y, double c) { var b = new List<Forme>(l.Count); foreach (var f in l) Couper(b, f, x, y, c); return b; }
+    static List<Forme> Trancher(List<Forme> formes, Droite d, double u) // u : rang de la forme, de 0 (dessous) à 2 (dessus). Chacune dépasse un peu celle qu'elle recouvre : pas de fine ligne à la coupe
     {
-        double d = 0; for (int i = 2; i < l.Count; i += 2) { double x = l[i] - l[i - 2], y = l[i + 1] - l[i - 1]; d += Math.Sqrt(x * x + y * y); }
-        if (d > 0.02) Trait(g, l.ToArray(), w * Math.Min(1, d / (w * 1.5)), c);
-        l.Clear();
+        double e = u * 2; var a = Tour(formes, d.Nx, d.Ny, d.C - e); // puis seulement à hauteur de l'obstacle
+        return Tour(Tour(Tour(a, -d.Nx, -d.Ny, -d.B - e), -d.Ny, d.Nx, d.P0 - e), d.Ny, -d.Nx, -d.P1 - e);
     }
-    static void Ruban(List<Forme> g, V3[] pts, double w, int c)
+    static void Decouvrir(List<Forme> sortie, List<Forme> formes, double x, double y, double k, List<Forme> obstacle)
     {
-        var l = new List<double>(26);
-        for (int i = 0; i < pts.Length; i++)
+        Droite d = Tracer(formes, x, y, k, obstacle); if (d == null) return;
+        for (int i = 0; i < formes.Count; i++) sortie.AddRange(Trancher(new List<Forme>(1) { formes[i] }, d, (i + 1.0) / formes.Count));
+    }
+    // Bande peinte sur une surface ronde, entre deux bords : elle s'affine avec la perspective et s'arrête là où la surface tourne
+    struct Bord { public double X1, Y1, X2, Y2, V; public Bord(double a, double b, double c, double d, double v) { X1 = a; Y1 = b; X2 = c; Y2 = d; V = v; } }
+    static void FinRuban(List<Forme> g, List<double> a, List<double> b, int c)
+    {
+        if (a.Count > 2) { for (int i = b.Count - 2; i >= 0; i -= 2) Point(a, b[i], b[i + 1]); g.Add(new Forme { G = Genre.Poly, Pts = a.ToArray(), C = c, Alpha = 1 }); }
+        a.Clear(); b.Clear();
+    }
+    static void Ruban(List<Forme> g, Bord[] bords, int c) // V : visible si > 0
+    {
+        List<double> a = new List<double>(108), b = new List<double>(54);
+        for (int i = 0; i < bords.Length; i++)
         {
-            V3 p = pts[i]; double u = p.D - 0.05;
+            Bord p = bords[i]; double u = p.V;
             if (i > 0)
             {
-                V3 q = pts[i - 1]; double v = q.D - 0.05;
-                if (u > 0 != v > 0) { double t = v / (v - u); Point(l, q.X + (p.X - q.X) * t, q.Y + (p.Y - q.Y) * t); if (v > 0) FinRuban(g, l, w, c); }
+                Bord q = bords[i - 1]; double v = q.V;
+                if (u > 0 != v > 0) { double t = v / (v - u); Point(a, Lerp(q.X1, p.X1, t), Lerp(q.Y1, p.Y1, t)); Point(b, Lerp(q.X2, p.X2, t), Lerp(q.Y2, p.Y2, t)); if (v > 0) FinRuban(g, a, b, c); }
             }
-            if (u > 0) Point(l, p.X, p.Y);
+            if (u > 0) { Point(a, p.X1, p.Y1); Point(b, p.X2, p.Y2); }
         }
-        FinRuban(g, l, w, c);
+        FinRuban(g, a, b, c);
     }
 
     V3 Frappe(int cote, V3 e, V3 pied, double coup, double portee)
@@ -273,13 +291,18 @@ public class Rig
             {
                 for (int i = 0; i < m.Nombre; i++)
                 {
-                    double u = m.Nombre > 1 ? 0.02 + 0.96 * i / (m.Nombre - 1) : 0.5, r = Lerp(rR, rQ, u) - m.Epaisseur * 0.4, plie = 4 * u * (1 - u) * dos; var ligne = new V3[11];
-                    for (int j = 0; j <= 10; j++)
+                    double u = m.Nombre > 1 ? 0.02 + 0.96 * i / (m.Nombre - 1) : 0.5, r = Lerp(rR, rQ, u) - 0.3, plie = 4 * u * (1 - u) * dos;
+                    double F = Lerp(ruF, chF, u) - aZ * plie, Y = Lerp(ha, epl, u), Z = Lerp(ruZ, chZ, u) + aF * plie; var bords = new Bord[25];
+                    double pn = 4 * (1 - 2 * u) * dos / an0, pm = Math.Sqrt(1 + pn * pn), tF = (aF - aZ * pn) / pm, tZ = (aZ + aF * pn) / pm; // la rayure suit la courbe du dos
+                    for (int j = 0; j <= 24; j++)
                     {
-                        double an = (j / 5.0 - 1) * m.Angle * RAD, s = Math.Sin(an), k = Math.Cos(an), nf = -aZ * k, nz = aF * k;
-                        V3 q = Pt(Lerp(ruF, chF, u) - aZ * plie + nf * r, Lerp(ha, epl, u) + s * r, Lerp(ruZ, chZ, u) + aF * plie + nz * r); ligne[j] = new V3(q.X, q.Y, Dir(nf, s, nz).D);
+                        double t = j / 12.0 - 1, an = t * m.Angle * RAD, s = Math.Sin(an), k = Math.Cos(an), nf = -tZ * k, nz = tF * k, w = m.Epaisseur * 0.5 * Math.Sqrt(1 - t * t * t * t);
+                        V3 p = Pt(F + nf * r - tF * w, Y + s * r, Z + nz * r - tZ * w), q = Pt(F + nf * r + tF * w, Y + s * r, Z + nz * r + tZ * w);
+                        double qx = (p.X + q.X) / 2, qy = (p.Y + q.Y) / 2, qd = (p.D + q.D) / 2, cache = 1e9; // distance à la vertèbre qui cache le plus ce point
+                        for (int l = 0; l <= nv; l++) { double x = qx - ve[l].X, y = qy - ve[l].Y, d = Math.Max(0, qd - ve[l].D); cache = Math.Min(cache, Math.Sqrt(x * x + y * y + d * d) - Lerp(rR, rQ, l / (double)nv)); }
+                        bords[j] = new Bord(p.X, p.Y, q.X, q.Y, Math.Min((Dir(nf, s, nz).D - 0.05) * r, cache + 1.5));
                     }
-                    Ruban(torse, ligne, m.Epaisseur, coul);
+                    Ruban(torse, bords, coul);
                 }
             }
             else
@@ -295,14 +318,32 @@ public class Rig
         Visage(hd, (ru.X + ch.X) / 2, (ru.Y + ch.Y) / 2, penche, kTete, kOreilles, kYeux, kTrait);
 
         groupes.Sort(delegate(Groupe a, Groupe b) { int c = a.Prof.CompareTo(b.Prof); return c != 0 ? c : a.N - b.N; });
+        var masse = new List<Forme>(); // la tête et le torse comptent comme un seul obstacle
+        foreach (var g in groupes) if (g.Bloc > 1) masse.AddRange(g.F);
         for (int i = 0; i < groupes.Count; i++)
         {
-            Groupe g = groupes[i]; Formes.AddRange(g.F);
+            Groupe g = groupes[i];
+            for (int r = 0; r < g.F.Count; r++) g.T.Add(new Morceau { F = g.F[r], O = new[] { i }, U = (r + 1.0) / g.F.Count });
             for (int j = 0; j < i; j++) // ce qui est à peine derrière dépasse déjà un peu devant
             {
-                Groupe m = groupes[j];
-                if (m.Bloc <= 0 ? g.Bloc > 0 || m.Bloc < g.Bloc : m.Bloc == 3 && g.Bloc == 2) Decouvrir(Formes, m.F, m.X, m.Y, 1 - (g.Prof - m.Prof) / (m.Bloc == 3 ? 12 : 7), g.F);
+                Groupe m = groupes[j]; bool passe = m.Bloc <= 0 ? g.Bloc > 0 || m.Bloc < g.Bloc || (m.Bloc == g.Bloc && m.N < g.N) : m.Bloc == 3 && g.Bloc == 2;
+                double k = passe ? 1 - (g.Prof - m.Prof) / 8 : 0; if (k <= 0) continue;
+                var D = new Droite[i]; var vu = new bool[i];
+                foreach (var e in m.T)
+                {
+                    var l = new List<Forme>(1) { e.F };
+                    for (int n = 0; n < e.O.Length && l.Count > 0; n++)
+                    {
+                        int q = e.O[n];
+                        if (!vu[q]) { Groupe a = groupes[q]; vu[q] = true; D[q] = Tracer(a.F, a.X, a.Y, k, g.Bloc > 0 && a.Bloc <= 0 ? masse : g.F); }
+                        if (D[q] == null) l.Clear(); else l = Trancher(l, D[q], n > 0 ? 1 + e.U : e.U);
+                    }
+                    if (l.Count == 0) continue;
+                    var suite = new int[e.O.Length + 1]; e.O.CopyTo(suite, 0); suite[e.O.Length] = i;
+                    foreach (var f in l) g.T.Add(new Morceau { F = f, O = suite, U = e.U });
+                }
             }
+            foreach (var e in g.T) Formes.Add(e.F);
         }
 
         double rO = (ar ? A.Envergure * 0.72 : L * 0.42 + R * 0.75) * Lerp(1, 0.8, Math.Max(as_, bo)), alt = Math.Max(0, haut) / 60;
@@ -424,9 +465,16 @@ public class Rig
 
     void Lignes(List<Forme> g, double az, double e1, double e2, double w, int c, double az2)
     {
-        var l = new V3[5];
-        for (int i = 0; i <= 4; i++) l[i] = Sur(Sph(Lerp(az, az2, i / 4.0), Lerp(e1, e2, i / 4.0)), tr * 0.985);
-        Ruban(g, l, w, c);
+        const int n = 12; var d = new V3[n + 1]; var bords = new Bord[n + 1];
+        for (int i = 0; i <= n; i++) d[i] = Sph(Lerp(az, az2, i / (double)n), Lerp(e1, e2, i / (double)n));
+        for (int i = 0; i <= n; i++)
+        {
+            V3 p = d[i], a = d[Math.Max(0, i - 1)], b = d[Math.Min(n, i + 1)]; double x = b.X - a.X, y = b.Y - a.Y, z = b.D - a.D, t = i / (double)n * 2 - 1;
+            double cx = p.Y * z - p.D * y, cy2 = p.D * x - p.X * z, cz = p.X * y - p.Y * x, k = w * 0.5 * Math.Sqrt(1 - t * t * t * t) / (tr * Math.Max(1e-9, Math.Sqrt(cx * cx + cy2 * cy2 + cz * cz)));
+            V3 u = Sur(new V3(p.X - cx * k, p.Y - cy2 * k, 0), tr * 0.985), v = Sur(new V3(p.X + cx * k, p.Y + cy2 * k, 0), tr * 0.985);
+            bords[i] = new Bord(u.X, u.Y, v.X, v.Y, p.D - 0.05);
+        }
+        Ruban(g, bords, c);
     }
 
     void Visage(V3 hd, double tx, double ty, double penche, int kTete, int kOreilles, int kYeux, int kTrait)

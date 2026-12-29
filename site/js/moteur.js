@@ -175,8 +175,9 @@
   }
   function couper(sortie, f, nx, ny, c) { // garde le côté où x * nx + y * ny > c
     const e = etendue([f], nx, ny, false);
+    c += 1e-6; // un point pile sur la coupe est du côté caché, quel que soit l'arrondi
     if (e[1] <= c) return;
-    if (e[0] >= c) { sortie.push(Object.assign({}, f, { ext: false })); return; }
+    if (e[0] >= c - 2e-6) { sortie.push(Object.assign({}, f, { ext: false })); return; }
     const ligne = f.k === "trait", p = ligne || f.k === "poly" ? f.pts : polygone(f), m = p.length; let q = [];
     const finir = () => { if (q.length > 1) sortie.push({ k: "trait", pts: q, w: f.w, c: f.c, a: f.a }); q = []; };
     for (let i = 0; i < m; i++) {
@@ -186,30 +187,40 @@
       const b = p[(i + 1) % m], v = b[0] * nx + b[1] * ny - c;
       if (u > 0 !== v > 0) { const t = u / (u - v); q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); if (ligne && u > 0) finir(); }
     }
-    if (ligne) finir();
-    else if (q.length > 2) sortie.push({ k: "poly", pts: q, c: f.c, a: f.a, ext: false, relief: f.relief, h: f.h || (f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)]) });
+    if (ligne) { finir(); return; }
+    const loin = (a, b) => abs(a[0] - b[0]) + abs(a[1] - b[1]) > 0.2; // deux points presque confondus feraient déraper le tracé
+    const v = []; for (const p of q) if (!v.length || loin(p, v[v.length - 1])) v.push(p);
+    while (v.length > 1 && !loin(v[0], v[v.length - 1])) v.pop();
+    q = v;
+    if (q.length > 2) sortie.push({ k: "poly", pts: q, c: f.c, a: f.a, ext: false, relief: f.relief, h: f.h || (f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)]) });
   }
-  function decouvrir(sortie, formes, x, y, k, obstacle) { // k : 0 caché par l'obstacle, 1 entièrement devant
+  // Droite qui découvre une partie devant un obstacle. k : 0 cachée, 1 entièrement devant
+  function droite(formes, x, y, k, obstacle) {
     const n = sqrt(x * x + y * y);
-    if (k <= 0 || n < 1e-6) return;
-    const nx = x / n, ny = y / n, a = etendue(formes, nx, ny, false), b = etendue(obstacle, nx, ny, true), h = min(a[1], b[1]), l = max(a[0], b[0]);
-    if (h <= l) return;
-    const bande = []; // seulement à hauteur de l'obstacle, pour ne pas recouvrir le reste
-    for (const f of formes) couper(bande, f, nx, ny, lerp(h, l, k));
-    for (const f of bande) couper(sortie, f, -nx, -ny, -b[1]);
+    if (k <= 0 || n < 1e-6) return null;
+    const nx = x / n, ny = y / n, a = etendue(formes, nx, ny, false), b = etendue(obstacle, nx, ny, true), h = min(a[1], b[1]), p = etendue(obstacle, -ny, nx, true);
+    return h > b[0] ? { nx, ny, c: lerp(h + 4, b[0], k), b: b[1], p0: p[0], p1: p[1] } : null;
   }
-  // Ligne peinte sur une surface ronde : coupée juste à l'horizon, et de plus en plus fine avant de disparaître
-  function ruban(g, pts, w, c) {
-    let l = [];
-    const finir = () => {
-      let d = 0; for (let i = 1; i < l.length; i++) { const x = l[i][0] - l[i - 1][0], y = l[i][1] - l[i - 1][1]; d += sqrt(x * x + y * y); }
-      if (d > 0.02) g.push({ k: "trait", pts: l, w: w * min(1, d / (w * 1.5)), c, a: 1 });
-      l = [];
-    };
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], u = p[2] - 0.05;
-      if (i > 0) { const q = pts[i - 1], v = q[2] - 0.05; if (u > 0 !== v > 0) { const t = v / (v - u); l.push([q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]); if (v > 0) finir(); } }
-      if (u > 0) l.push([p[0], p[1]]);
+  function trancher(formes, d, u) { // u : rang de la forme, de 0 (dessous) à 2 (dessus). Chacune dépasse un peu celle qu'elle recouvre : pas de fine ligne à la coupe
+    const e = u * 2, tour = (l, x, y, c) => { const b = []; for (const f of l) couper(b, f, x, y, c); return b; };
+    const a = tour(formes, d.nx, d.ny, d.c - e); // puis seulement à hauteur de l'obstacle
+    return tour(tour(tour(a, -d.nx, -d.ny, -d.b - e), -d.ny, d.nx, d.p0 - e), d.ny, -d.nx, -d.p1 - e);
+  }
+  function decouvrir(sortie, formes, x, y, k, obstacle) {
+    const d = droite(formes, x, y, k, obstacle);
+    if (d) formes.forEach((f, i) => { for (const q of trancher([f], d, (i + 1) / formes.length)) sortie.push(q); });
+  }
+  // Bande peinte sur une surface ronde, entre deux bords : elle s'affine avec la perspective et s'arrête là où la surface tourne
+  function ruban(g, bords, c) { // bords : [x1, y1, x2, y2, visible si > 0]
+    let a = [], b = [];
+    const finir = () => { if (a.length > 1) g.push({ k: "poly", pts: a.concat(b.reverse()), c, a: 1 }); a = []; b = []; };
+    for (let i = 0; i < bords.length; i++) {
+      const p = bords[i], u = p[4];
+      if (i > 0) {
+        const q = bords[i - 1], v = q[4];
+        if (u > 0 !== v > 0) { const t = v / (v - u); a.push([lerp(q[0], p[0], t), lerp(q[1], p[1], t)]); b.push([lerp(q[2], p[2], t), lerp(q[3], p[3], t)]); if (v > 0) finir(); }
+      }
+      if (u > 0) { a.push([p[0], p[1]]); b.push([p[2], p[3]]); }
     }
     finir();
   }
@@ -302,10 +313,10 @@
       let h0 = 1e9, h1 = -1e9; // un seul dégradé pour tout le dos
       for (let i = 0; i <= nv; i++) { const r = lerp(rR, rQ, i / nv); h0 = min(h0, v[i][1] - r); h1 = max(h1, v[i][1] + r); }
       for (let i = 0; i < nv; i++) { capsule(torse, v[i], lerp(rR, rQ, i / nv), v[i + 1], lerp(rR, rQ, (i + 1) / nv), K.pelage, true, true); torse[torse.length - 1].h = [h0, h1]; }
-      const surf = (u, ang, dans) => { // point du torse : u de la croupe (0) au poitrail (1), ang autour du dos
-        const r = lerp(rR, rQ, u) - dans, s = sin(ang), k = cos(ang), nf = -aZ * k, nz = aF * k;
-        const q = pt(lerp(ruF, chF, u) - aZ * plie(u) + nf * r, lerp(ha, epl, u) + s * r, lerp(ruZ, chZ, u) + aF * plie(u) + nz * r);
-        return [q[0], q[1], dir(nf, s, nz)[2]];
+      const cache = q => { // distance entre un point et la vertèbre qui le cache le plus, vue depuis l'écran
+        let m = 1e9;
+        for (let i = 0; i <= nv; i++) { const x = q[0] - v[i][0], y = q[1] - v[i][1], d = max(0, q[2] - v[i][2]); m = min(m, sqrt(x * x + y * y + d * d) - lerp(rR, rQ, i / nv)); }
+        return m;
       };
       if (A.ventre) {
         const d = dir(aZ * 0.9 + aF * 0.45, 0, -aF * (0.9 - 0.6 * as) + aZ * 0.05), n2 = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
@@ -317,9 +328,14 @@
         if (m.type === "rayures") {
           for (let i = 0; i < m.nombre; i++) {
             const u = m.nombre > 1 ? 0.02 + 0.96 * i / (m.nombre - 1) : 0.5;
-            const pts = [];
-            for (let j = 0; j <= 10; j++) pts.push(surf(u, (j / 5 - 1) * m.angle * RAD, m.epaisseur * 0.4));
-            ruban(torse, pts, m.epaisseur, coul);
+            const r = lerp(rR, rQ, u) - 0.3, F = lerp(ruF, chF, u) - aZ * plie(u), Y = lerp(ha, epl, u), Z = lerp(ruZ, chZ, u) + aF * plie(u), bords = [];
+            const pn = 4 * (1 - 2 * u) * dos / n, pm = sqrt(1 + pn * pn), tF = (aF - aZ * pn) / pm, tZ = (aZ + aF * pn) / pm; // la rayure suit la courbe du dos
+            for (let j = 0; j <= 24; j++) {
+              const t = j / 12 - 1, an = t * m.angle * RAD, s = sin(an), k = cos(an), nf = -tZ * k, nz = tF * k, w = m.epaisseur * 0.5 * sqrt(1 - t * t * t * t);
+              const p = pt(F + nf * r - tF * w, Y + s * r, Z + nz * r - tZ * w), q = pt(F + nf * r + tF * w, Y + s * r, Z + nz * r + tZ * w);
+              bords.push([p[0], p[1], q[0], q[1], min((dir(nf, s, nz)[2] - 0.05) * r, cache([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]) + 1.5)]);
+            }
+            ruban(torse, bords, coul);
           }
         } else {
           const u = borne(m.u, 0, 1), an = (m.azimut || 0) * RAD, k = cos(an), r = lerp(rR, rQ, u);
@@ -524,9 +540,15 @@
 
     // Motifs du visage
     const lignes = (az, e1, e2, w, c, az2) => {
-      const l = [];
-      for (let i = 0; i <= 4; i++) l.push(sur(sph(lerp(az, az2 === undefined ? az : az2, i / 4), lerp(e1, e2, i / 4)), tr * 0.985));
-      ruban(gT, l, w, c);
+      const d = [], bords = [], n = 12;
+      for (let i = 0; i <= n; i++) d.push(sph(lerp(az, az2 === undefined ? az : az2, i / n), lerp(e1, e2, i / n)));
+      for (let i = 0; i <= n; i++) {
+        const p = d[i], a = d[max(0, i - 1)], b = d[min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], t = i / n * 2 - 1;
+        const cx = p[1] * z - p[2] * y, cy2 = p[2] * x - p[0] * z, cz = p[0] * y - p[1] * x, k = w * 0.5 * sqrt(1 - t * t * t * t) / (tr * max(1e-9, sqrt(cx * cx + cy2 * cy2 + cz * cz)));
+        const u = sur([p[0] - cx * k, p[1] - cy2 * k, 0], tr * 0.985), v = sur([p[0] + cx * k, p[1] + cy2 * k, 0], tr * 0.985);
+        bords.push([u[0], u[1], v[0], v[1], p[2] - 0.05]);
+      }
+      ruban(gT, bords, c);
     };
     for (const m of A.motifs || []) {
       if (m.zone !== "tete") continue;
@@ -620,12 +642,22 @@
 
     groupes.sort((a, b) => a.prof - b.prof || a.n - b.n);
     const formes = [];
+    const masse = []; // la tête et le torse comptent comme un seul obstacle
+    for (const g of groupes) if (g.bloc > 1) for (const f of g.f) masse.push(f);
     groupes.forEach((g, i) => {
-      for (const f of g.f) formes.push(f);
+      g.t = g.f.map((f, r) => ({ f, o: [i], u: (r + 1) / g.f.length })); // le groupe et ce qui dépasse déjà devant lui ; o : les groupes traversés ; u : le rang
       for (let j = 0; j < i; j++) { // ce qui est à peine derrière dépasse déjà un peu devant
-        const m = groupes[j];
-        if (m.bloc <= 0 ? g.bloc > 0 || m.bloc < g.bloc : m.bloc === 3 && g.bloc === 2) decouvrir(formes, m.f, m.x, m.y, 1 - (g.prof - m.prof) / (m.bloc === 3 ? 12 : 7), g.f);
+        const m = groupes[j], passe = m.bloc <= 0 ? g.bloc > 0 || m.bloc < g.bloc || (m.bloc === g.bloc && m.n < g.n) : m.bloc === 3 && g.bloc === 2;
+        const k = passe ? 1 - (g.prof - m.prof) / 8 : 0;
+        if (k <= 0) continue;
+        const D = {}, ligne = q => { if (D[q] === undefined) { const a = groupes[q]; D[q] = droite(a.f, a.x, a.y, k, g.bloc > 0 && a.bloc <= 0 ? masse : g.f); } return D[q]; };
+        for (const e of m.t) {
+          let l = [e.f];
+          e.o.forEach((q, n) => { const d = l.length ? ligne(q) : null; l = d ? trancher(l, d, n ? 1 + e.u : e.u) : []; });
+          for (const f of l) g.t.push({ f, o: e.o.concat(i), u: e.u });
+        }
       }
+      for (const e of g.t) formes.push(e.f);
     });
 
     // Ombre au sol
@@ -723,7 +755,8 @@
         x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (f.ferme) x.closePath();
         x.lineWidth = f.w; x.lineCap = x.lineJoin = "round"; x.strokeStyle = css(f.c); x.stroke();
       } else if (f.k === "poly") {
-        x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = f.relief && o.relief !== false ? degrade(x, f, f.h) : css(f.c); x.fill();
+        x.beginPath(); f.pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); const p0 = f.pts[0]; x.moveTo(p0[0], p0[1]); x.lineTo(p0[0], p0[1]); x.closePath(); // ce second contour, vide, évite un défaut des navigateurs sur les formes convexes très fines
+        x.fillStyle = f.relief && o.relief !== false ? degrade(x, f, f.h) : css(f.c); x.fill();
       } else if (f.k === "texte") {
         x.font = "700 " + f.taille + "px Figtree, 'Segoe UI', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = css(f.c); x.fillText(f.s, f.x, f.y + f.taille * 0.04);
       } else {

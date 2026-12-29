@@ -23,7 +23,7 @@
   "ventre": 44,
   "moustaches": true,
   "motifs": [
-    {"zone": "corps", "type": "rayures", "nombre": 5, "angle": 78, "epaisseur": 3.8},
+    {"zone": "corps", "type": "rayures", "nombre": 5, "angle": 62, "epaisseur": 3.8},
     {"zone": "tete", "type": "rayures", "epaisseur": 3.6},
     {"zone": "tete", "type": "tache", "azimut": 26, "elevation": 24, "rayon": 11, "couleur": "#FFF6E8"}
   ],

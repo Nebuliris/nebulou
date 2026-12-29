@@ -17,7 +17,7 @@
 #include <string.h>
 #include <sys/resource.h>
 
-#define VERSION_APP "2.3.1"
+#define VERSION_APP "2.3.2"
 #define MAX_FICHIER (256 * 1024)
 
 /* Fichiers inclus dans le programme */

@@ -32,11 +32,30 @@ function image(formes) {
   }
   return g;
 }
-for (const [id, anim] of [["chat-siamois", "marche"], ["tigre", "marche"], ["panda", "marche"], ["panda", "assis"], ["lapin", "assis"], ["chien-brun", "assis"]])
+const compter = (g, h) => { let n = 0; for (let i = 0; i < g.length; i++) if (g[i] !== h[i] && eloigne(g[i], h[i])) n++; return n; };
+for (const [id, anim] of [["chat-siamois", "marche"], ["tigre", "marche"], ["tigre", "course"], ["panda", "marche"], ["panda", "assis"], ["panda", "couche"], ["lapin", "assis"], ["chien-brun", "assis"], ["teckel", "couche"], ["araignee-sauteuse", "marche"]])
   test(`${id}, ${anim} : un tour complet sans saut`, () => {
     const A = CC.animaux.find(a => a.id === id), a = new CC.Acteur(A); a.jouer(anim); for (let i = 0; i < 20; i++) a.avancer(1 / 60);
-    let avant = null; const ecarts = [];
-    for (let cap = 0; cap <= 360; cap += 0.5) { const g = image(CC.construire(A, a.pose, cap, { temps: 0.5 }).formes); if (avant) { let n = 0; for (let i = 0; i < g.length; i++) if (g[i] !== avant[i] && eloigne(g[i], avant[i])) n++; ecarts.push(n); } avant = g; }
-    let pire = 0, ou = 0; for (let i = 1; i < ecarts.length - 1; i++) { const s = ecarts[i] - Math.max(ecarts[i - 1], ecarts[i + 1]); if (s > pire) { pire = s; ou = i / 2; } }
-    assert.ok(pire <= 26, `${pire} points changent d'un coup à ${ou}°`);
+    const vue = cap => image(CC.construire(A, a.pose, cap, { temps: 0.5 }).formes);
+    let avant = vue(0), pire = 0, ou = 0;
+    for (let cap = 1; cap <= 360; cap++) {
+      const g = vue(cap); let bas = cap - 1, haut = cap, B = avant, C = g, n = compter(B, C);
+      // Un mouvement disparaît quand le pas devient minuscule, un vrai saut garde sa taille
+      for (let i = 0; i < 9 && n > 2; i++) { const m = (bas + haut) / 2, M = vue(m), p = compter(B, M), q = compter(M, C); if (p >= q) { haut = m; C = M; n = p; } else { bas = m; B = M; n = q; } }
+      if (n > pire) { pire = n; ou = haut; }
+      avant = g;
+    }
+    if (process.env.MESURE) console.log("saut", id, anim, pire, ou);
+    assert.ok(pire <= 5, `${pire} points changent d'un coup à ${ou}°`);
   });
+
+test("les rayures ne s'empilent pas en un paquet noir", () => {
+  const T = CC.animaux.find(a => a.id === "tigre"), noir = parseInt(T.couleurs.motif.slice(1), 16), A = Object.assign({}, T, { queue: { forme: "aucune" }, motifs: T.motifs.filter(m => m.zone === "corps") });
+  for (const anim of ["marche", "course"]) {
+    const a = new CC.Acteur(A); a.jouer(anim); for (let i = 0; i < 20; i++) a.avancer(1 / 60);
+    let pire = 0, ou = 0;
+    for (let cap = 240; cap <= 300; cap += 5) { const n = image(CC.construire(A, a.pose, cap, {}).formes).filter(c => c === noir).length; if (n > pire) { pire = n; ou = cap; } }
+    if (process.env.MESURE) console.log("rayures", anim, pire, ou);
+    assert.ok(pire < 55, `${anim} : ${pire} points noirs à ${ou}°`);
+  }
+});
