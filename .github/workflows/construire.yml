@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: [mac-linux]
 permissions:
   contents: read
 jobs:
