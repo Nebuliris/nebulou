@@ -13,7 +13,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Chat Curseur")]
 [assembly: AssemblyProduct("Chat Curseur")]
 [assembly: AssemblyDescription("Un animal animé qui accompagne le pointeur")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 // Le raccourci marche/arrêt, reçu depuis n'importe quel logiciel
