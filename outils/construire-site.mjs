@@ -18,4 +18,11 @@ if (fs.existsSync(exe)) { fs.mkdirSync(path.join(racine, "site/telechargement"),
 const autres = { "Nebulou-mac.zip": /^Nebulou-mac\.zip$/, "Nebulou-linux-x64.tar.gz": /^Nebulou-linux-x64\.tar\.gz$/, "Nebulou-linux-x64.deb": /^nebulou_.*_amd64\.deb$/ };
 const sortie = path.join(racine, "sortie"), prets = fs.existsSync(sortie) ? fs.readdirSync(sortie) : [];
 for (const [nom, motif] of Object.entries(autres)) { const f = prets.filter(x => motif.test(x)).sort().pop(); if (f) fs.copyFileSync(path.join(sortie, f), path.join(racine, "site/telechargement", nom)); }
+// Le numéro de version dans les liens évite de recevoir d'anciens fichiers gardés en mémoire par le navigateur ou l'hébergeur
+const version = fs.readFileSync(path.join(racine, "src/App.cs"), "utf8").match(/AssemblyVersion\("(\d+\.\d+\.\d+)/)[1];
+for (const f of [...fs.readdirSync(path.join(racine, "site")).filter(x => x.endsWith(".html")), "js/accueil.js"]) {
+  const c = path.join(racine, "site", f), avant = fs.readFileSync(c, "utf8");
+  const apres = avant.replace(/"((?:telechargement|js|css)\/[^"?]+)(?:\?v=[^"]*)?"/g, `"$1?v=${version}"`);
+  if (apres !== avant) fs.writeFileSync(c, apres);
+}
 console.log(`${animaux.length} animaux, ${fs.existsSync(exe) ? "application copiée" : "application absente"}`);

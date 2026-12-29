@@ -4,7 +4,7 @@
   /* Le bouton principal propose la version de l'ordinateur du visiteur */
   {
     const u = navigator.userAgent, b = $("#telecharger");
-    if (/Macintosh/.test(u) && !navigator.maxTouchPoints) { b.href = "telechargement/Nebulou-mac.zip"; b.textContent = "Télécharger pour Mac"; }
+    if (/Macintosh/.test(u) && !navigator.maxTouchPoints) { b.href = "telechargement/Nebulou-mac.zip?v=2.3.1"; b.textContent = "Télécharger pour Mac"; }
     else if (/Linux/.test(u) && !/Android/.test(u)) { b.href = "aide.html#linux"; b.removeAttribute("download"); b.textContent = "Télécharger pour Linux"; }
   }
 
