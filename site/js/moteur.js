@@ -1,4 +1,4 @@
-/* Moteur de Chat Curseur, version navigateur.
+/* Moteur de Nébulou, version navigateur.
    Même calcul que src/Rig.cs, src/Animation.cs et src/Engine.cs : tests/parite.mjs compare les deux.
    Repère de l'animal : f vers l'avant, l vers sa gauche, z vers le haut, en unités (environ 100 de haut).
    Cap : 0 = droite de l'écran, 90 = face à nous, 180 = gauche, 270 = de dos. */

@@ -1,4 +1,4 @@
-/* Chat Curseur pour Mac : fenêtre de l'animal, souris, fenêtre de réglages.
+/* Nébulou pour Mac : fenêtre de l'animal, souris, fenêtre de réglages.
    L'animal et son comportement viennent de site/js/moteur.js et src/commun/bureau.js, exécutés par JavaScriptCore.
    Aucune autorisation n'est demandée : seules la souris et le niveau du volume sont lus. Rien n'est envoyé sur le réseau. */
 #import <Cocoa/Cocoa.h>
@@ -128,7 +128,7 @@ static double Volume(void)
 {
     self = [super init]; volume = -2; voix = -10; ecoutes = [NSMutableArray array];
     _panneau = [[NSPanel alloc] initWithContentRect:NSMakeRect(-5000, -5000, 10, 10) styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
-    _panneau.title = @"Chat Curseur (animal)"; _panneau.opaque = NO; _panneau.backgroundColor = NSColor.clearColor; _panneau.hasShadow = NO; _panneau.ignoresMouseEvents = YES; _panneau.hidesOnDeactivate = NO; _panneau.releasedWhenClosed = NO; _panneau.animationBehavior = NSWindowAnimationBehaviorNone;
+    _panneau.title = @"Nebulou (animal)"; _panneau.opaque = NO; _panneau.backgroundColor = NSColor.clearColor; _panneau.hasShadow = NO; _panneau.ignoresMouseEvents = YES; _panneau.hidesOnDeactivate = NO; _panneau.releasedWhenClosed = NO; _panneau.animationBehavior = NSWindowAnimationBehaviorNone;
     _panneau.level = NSScreenSaverWindowLevel; _panneau.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
     vue = [[VueAnimal alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)]; _panneau.contentView = vue; [_panneau setAccessibilityElement:NO];
     __weak Familier *moi = self; NSEventMask m = NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown | NSEventMaskOtherMouseDown | NSEventMaskScrollWheel;
@@ -162,14 +162,24 @@ static double Volume(void)
 @end
 
 /* ---------- Démarrage à l'ouverture de session ---------- */
-static NSString *CheminAgent(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents/fr.nebuliris.ChatCurseur.plist"]; }
+static NSString *CheminAgent(void) { return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents/fr.nebuliris.Nebulou.plist"]; }
 static BOOL DemarrageActif(void) { return [NSFileManager.defaultManager fileExistsAtPath:CheminAgent()]; }
 static BOOL ReglerDemarrage(BOOL oui)
 {
     NSString *c = CheminAgent();
     if (!oui) return [NSFileManager.defaultManager removeItemAtPath:c error:NULL] || !DemarrageActif();
     [NSFileManager.defaultManager createDirectoryAtPath:c.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL];
-    return [@{ @"Label": @"fr.nebuliris.ChatCurseur", @"ProgramArguments": @[ NSBundle.mainBundle.executablePath, @"--discret" ], @"RunAtLoad": @YES } writeToFile:c atomically:YES];
+    return [@{ @"Label": @"fr.nebuliris.Nebulou", @"ProgramArguments": @[ NSBundle.mainBundle.executablePath, @"--discret" ], @"RunAtLoad": @YES } writeToFile:c atomically:YES];
+}
+
+/* Le projet s'appelait Chat Curseur : on reprend les réglages, les animaux ajoutés et le lancement automatique */
+static void Reprendre(NSString *ancien, NSString *nouveau)
+{
+    NSFileManager *g = NSFileManager.defaultManager; if ([g fileExistsAtPath:ancien] && ![g fileExistsAtPath:nouveau]) [g moveItemAtPath:ancien toPath:nouveau error:NULL];
+}
+static void ReprendreDemarrage(NSString *ancien)
+{
+    if ([NSFileManager.defaultManager fileExistsAtPath:ancien] && ReglerDemarrage(YES)) [NSFileManager.defaultManager removeItemAtPath:ancien error:NULL];
 }
 
 /* ---------- Fenêtre de réglages ---------- */
@@ -270,8 +280,8 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
 {
     NSString *id_ = NSBundle.mainBundle.bundleIdentifier;
     if (id_) for (NSRunningApplication *a in [NSRunningApplication runningApplicationsWithBundleIdentifier:id_])
-        if (a.processIdentifier != getpid()) { [NSDistributedNotificationCenter.defaultCenter postNotificationName:@"fr.nebuliris.ChatCurseur.ouvrir" object:nil userInfo:nil deliverImmediately:YES]; [NSApp terminate:nil]; return; } // déjà lancé : on ouvre sa fenêtre
-    [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(ouvrir) name:@"fr.nebuliris.ChatCurseur.ouvrir" object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
+        if (a.processIdentifier != getpid()) { [NSDistributedNotificationCenter.defaultCenter postNotificationName:@"fr.nebuliris.Nebulou.ouvrir" object:nil userInfo:nil deliverImmediately:YES]; [NSApp terminate:nil]; return; } // déjà lancé : on ouvre sa fenêtre
+    [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(ouvrir) name:@"fr.nebuliris.Nebulou.ouvrir" object:nil suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
     [self charger]; if (DemarrageActif()) ReglerDemarrage(YES); // suit l'application si on l'a déplacée
     activite = [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical reason:@"Animer l'animal"];
     self.animal = [Familier new]; __weak App *moi = self; self.animal.pauseChangee = ^{ [moi etatChange]; };
@@ -281,11 +291,11 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
     EventTypeSpec type = { kEventClassKeyboard, kEventHotKeyPressed }; InstallApplicationEventHandler(&Raccourci, 1, &type, NULL, NULL); EventHotKeyRef cle; EventHotKeyID num = { 'chat', 1 };
     RegisterEventHotKey(kVK_ANSI_C, controlKey | optionKey, num, GetApplicationEventTarget(), 0, &cle);
 
-    icone = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength]; icone.button.image = [self patte]; icone.button.accessibilityLabel = @"Chat Curseur"; NSMenu *m = [NSMenu new];
-    [m addItemWithTitle:@"Ouvrir Chat Curseur" action:@selector(ouvrir) keyEquivalent:@""].target = self; pauseMenu = [m addItemWithTitle:@"Mettre en pause" action:@selector(basculer) keyEquivalent:@""]; pauseMenu.target = self; [m addItem:NSMenuItem.separatorItem];
+    icone = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength]; icone.button.image = [self patte]; icone.button.accessibilityLabel = @"Nébulou"; NSMenu *m = [NSMenu new];
+    [m addItemWithTitle:@"Ouvrir Nébulou" action:@selector(ouvrir) keyEquivalent:@""].target = self; pauseMenu = [m addItemWithTitle:@"Mettre en pause" action:@selector(basculer) keyEquivalent:@""]; pauseMenu.target = self; [m addItem:NSMenuItem.separatorItem];
     [m addItemWithTitle:@"Quitter" action:@selector(terminate:) keyEquivalent:@"q"]; icone.menu = m;
     // Menu de l'application : raccourcis habituels pendant que la fenêtre est ouverte
-    NSMenu *barre = [NSMenu new], *a = [NSMenu new]; [a addItemWithTitle:@"Fermer la fenêtre" action:@selector(performClose:) keyEquivalent:@"w"]; [a addItemWithTitle:@"Quitter Chat Curseur" action:@selector(terminate:) keyEquivalent:@"q"]; [barre addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = a; NSApp.mainMenu = barre;
+    NSMenu *barre = [NSMenu new], *a = [NSMenu new]; [a addItemWithTitle:@"Fermer la fenêtre" action:@selector(performClose:) keyEquivalent:@"w"]; [a addItemWithTitle:@"Quitter Nébulou" action:@selector(terminate:) keyEquivalent:@"q"]; [barre addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = a; NSApp.mainMenu = barre;
     if (![NSProcessInfo.processInfo.arguments containsObject:@"--discret"]) [self ouvrir];
 }
 - (NSImage *)patte
@@ -314,7 +324,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
     if (!self.fenetre)
     {
         FenetreDepot *f = [[FenetreDepot alloc] initWithContentRect:NSMakeRect(0, 0, 860, 620) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-        f.app = self; f.title = @"Chat Curseur"; f.releasedWhenClosed = NO; f.delegate = self; f.contentMinSize = NSMakeSize(760, 480); f.backgroundColor = Couleur(@"#EFEEEA"); f.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua]; [f registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]]; self.fenetre = f;
+        f.app = self; f.title = @"Nébulou"; f.releasedWhenClosed = NO; f.delegate = self; f.contentMinSize = NSMakeSize(760, 480); f.backgroundColor = Couleur(@"#EFEEEA"); f.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua]; [f registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]]; self.fenetre = f;
         NSView *c = [VueHaute new]; f.contentView = c;
         gauche = [VueHaute new]; [c addSubview:gauche]; nom = [self texte:@"" taille:20 gras:YES gris:NO]; [gauche addSubview:nom]; etat = [self texte:@"" taille:13 gras:NO gris:NO]; etat.alignment = NSTextAlignmentRight; [gauche addSubview:etat];
         marche = [NSSwitch new]; marche.target = self; marche.action = @selector(changeMarche); marche.accessibilityLabel = @"Animal en marche"; [gauche addSubview:marche]; scene = [VueScene new]; [gauche addSubview:scene];
@@ -381,7 +391,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
             y += 40;
         }
     }
-    NSButton *q = [NSButton buttonWithTitle:@"Quitter Chat Curseur" target:NSApp action:@selector(terminate:)]; [q sizeToFit]; q.frame = NSMakeRect(m - 5, y, NSWidth(q.frame), 30); [p addSubview:q]; y += 44;
+    NSButton *q = [NSButton buttonWithTitle:@"Quitter Nébulou" target:NSApp action:@selector(terminate:)]; [q sizeToFit]; q.frame = NSMakeRect(m - 5, y, NSWidth(q.frame), 30); [p addSubview:q]; y += 44;
     p.frame = NSMakeRect(0, 0, L, y); droite.documentView = p; [p scrollPoint:pos]; [self placer]; [self.fenetre recalculateKeyViewLoop];
 }
 - (void)etatChange
@@ -464,6 +474,11 @@ static int Essai(App *a, NSString *sortie, NSString *dossier)
     NSView *p = ((NSScrollView *)Chercher(a.fenetre.contentView, ^BOOL(NSView *v) { return [v isKindOfClass:NSScrollView.class] && ((NSScrollView *)v).drawsBackground; })).documentView; Photo(p, [sortie stringByAppendingPathComponent:@"reglages.png"]);
     BOOL d = ReglerDemarrage(YES) && DemarrageActif(); Verifier(d && ReglerDemarrage(NO) && !DemarrageActif(), @"le démarrage automatique s'active et se retire");
     [NSTask launchedTaskWithLaunchPath:@"/usr/sbin/screencapture" arguments:@[ @"-x", [sortie stringByAppendingPathComponent:@"ecran.png"] ]]; Attendre(2);
+    NSFileManager *fm = NSFileManager.defaultManager; NSString *v1 = [dossier stringByAppendingString:@"-ancien"], *v2 = [dossier stringByAppendingString:@"-nouveau"]; [fm createDirectoryAtPath:v1 withIntermediateDirectories:YES attributes:nil error:NULL];
+    [@"Animal=ours" writeToFile:[v1 stringByAppendingPathComponent:@"reglages.txt"] atomically:YES encoding:NSUTF8StringEncoding error:NULL]; Reprendre(v1, v2);
+    Verifier([fm fileExistsAtPath:[v2 stringByAppendingPathComponent:@"reglages.txt"]] && ![fm fileExistsAtPath:v1], @"les réglages de Chat Curseur sont repris");
+    NSString *va = [v2 stringByAppendingPathComponent:@"ancien.plist"]; [@"x" writeToFile:va atomically:YES encoding:NSUTF8StringEncoding error:NULL]; ReprendreDemarrage(va);
+    Verifier(DemarrageActif() && ![fm fileExistsAtPath:va], @"le lancement automatique est repris"); ReglerDemarrage(NO); [fm removeItemAtPath:v2 error:NULL];
     [a.fenetre close]; Attendre(0.3); Verifier(!a.fenetre && f.panneau.visible, @"fermer la fenêtre laisse l'animal");
     double debut = NSProcessInfo.processInfo.systemUptime, c = CPU(); long n = f.images; f.tics = 0; f.duree = f.dureeDessin = 0; f.balade = YES; Attendre(5); f.balade = NO;
     double u = NSProcessInfo.processInfo.systemUptime - debut; printf("en mouvement : %.1f %% d'un coeur, %.0f images/s, %.0f appels/s de %.1f ms dont dessin %.1f ms\n", (CPU() - c) / u * 100, (f.images - n) / u, f.tics / u, f.duree / f.tics * 1000, f.dureeDessin / f.tics * 1000);
@@ -476,8 +491,13 @@ int main(int argc, const char **argv)
     {
         NSArray<NSString *> *v = NSProcessInfo.processInfo.arguments; if (!PreparerJS()) return 1;
         if (v.count == 3 && [v[1] isEqual:@"--planche"]) return Planche(v[2]);
-        BOOL essai = v.count == 3 && [v[1] isEqual:@"--essai"]; NSString *d = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"ChatCurseur"];
+        BOOL essai = v.count == 3 && [v[1] isEqual:@"--essai"]; NSString *d = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"Nebulou"];
         if (essai) d = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        else
+        {
+            Reprendre([d.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"ChatCurseur"], d);
+            ReprendreDemarrage([CheminAgent().stringByDeletingLastPathComponent stringByAppendingPathComponent:@"fr.nebuliris.ChatCurseur.plist"]);
+        }
         [NSApplication sharedApplication]; NSApp.activationPolicy = NSApplicationActivationPolicyAccessory; Moi = [[App alloc] initAvecDossier:d];
         if (essai) { [NSApp finishLaunching]; return Essai(Moi, v[2], d); }
         NSApp.delegate = Moi; [NSApp run];

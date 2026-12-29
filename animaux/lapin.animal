@@ -1,10 +1,10 @@
 {
-  "format": "chat-curseur/animal",
+  "format": "nebulou/animal",
   "version": 1,
   "id": "lapin",
   "nom": "Lapin",
   "famille": "petits",
-  "auteur": "Chat Curseur",
+  "auteur": "Nébulou",
   "espece": "quadrupede",
   "couleurs": {"pelage": "#D5C3B2", "clair": "#FFFFFF", "queue": "#FFFFFF", "yeux": "#3A2A2A", "nez": "#EE8F99"},
   "corps": {"longueur": 26.9, "croupe": 18.7, "poitrail": 14, "pattes": 6.8, "epaisseur": 6.2, "ecart": 8.5},

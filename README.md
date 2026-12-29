@@ -1,6 +1,8 @@
-# Chat Curseur
+# Nébulou
 
 Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit à vos gestes. L'application est gratuite, sans compte et sans connexion à Internet. Un site en français permet de la découvrir et de jouer avec les animaux dans le navigateur.
+
+Le projet s'appelait Chat Curseur jusqu'à la version 2.2. Nébulou reprend ses réglages au premier lancement.
 
 Projet indépendant, sans lien avec le site ou l'application Cat cursor.
 
@@ -10,16 +12,16 @@ Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuli
 
 | Système | Fichier | Remarque |
 | --- | --- | --- |
-| Windows 10 et 11 | `ChatCurseur.exe` | rien à installer |
-| Mac, macOS 11 ou plus récent | `ChatCurseur-mac.zip` | Intel et Apple Silicon ; au premier lancement : Réglages Système, Confidentialité et sécurité, Ouvrir quand même |
-| Ubuntu 22.04, Debian 12 et plus récents | `ChatCurseur-linux-x64.deb` | session X11 |
-| Autres Linux 64 bits | `ChatCurseur-linux-x64.tar.gz` | session X11, GTK 3 |
+| Windows 10 et 11 | `Nebulou.exe` | rien à installer |
+| Mac, macOS 11 ou plus récent | `Nebulou-mac.zip` | Intel et Apple Silicon ; au premier lancement : Réglages Système, Confidentialité et sécurité, Ouvrir quand même |
+| Ubuntu 22.04, Debian 12 et plus récents | `Nebulou-linux-x64.deb` | session X11 |
+| Autres Linux 64 bits | `Nebulou-linux-x64.tar.gz` | session X11, GTK 3 |
 
 Sous Wayland, Linux cache la position de la souris : l'animal ne la suit qu'au-dessus de certains logiciels. Le repère de clic, le choix du raccourci et l'absence dans les captures d'écran n'existent que sous Windows.
 
 ## Utiliser l'application sous Windows
 
-Double-cliquez sur [`site/telechargement/ChatCurseur.exe`](site/telechargement/ChatCurseur.exe). Il n'y a rien à installer. L'application n'est pas signée : au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
+Double-cliquez sur [`site/telechargement/Nebulou.exe`](site/telechargement/Nebulou.exe). Il n'y a rien à installer. L'application n'est pas signée : au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
 
 - `Ctrl + Alt + C` met l'animal en pause ou le ramène. Le raccourci se change dans les réglages.
 - Fermer la fenêtre laisse l'animal actif. L'icône près de l'horloge permet de la rouvrir ou de quitter.
@@ -44,19 +46,19 @@ Les versions Mac et Linux partagent le moteur du site et `src/commun/bureau.js`.
 
 ```sh
 bash src/mac/construire.sh                        # sur un Mac
-docker build -t chat-curseur-linux src/linux      # Linux
-docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux sh src/linux/construire.sh
-docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux bash src/linux/essayer.sh
+docker build -t nebulou-linux src/linux      # Linux
+docker run --rm -v "$PWD:/p" -w /p nebulou-linux sh src/linux/construire.sh
+docker run --rm -v "$PWD:/p" -w /p nebulou-linux bash src/linux/essayer.sh
 ```
 
 ## Tester
 
 ```powershell
 node --test
-.\ChatCurseur.exe --test sortie-tests.log
-.\ChatCurseur.exe --parite parite.log
+.\Nebulou.exe --test sortie-tests.log
+.\Nebulou.exe --parite parite.log
 node tests/parite.mjs parite.log
-.\ChatCurseur.exe --mesure mesure.log
+.\Nebulou.exe --mesure mesure.log
 ```
 
 - `node --test` contrôle le moteur, les 16 animaux dans les 8 directions et les liens du site.

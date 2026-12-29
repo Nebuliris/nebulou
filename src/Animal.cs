@@ -61,8 +61,9 @@ public class Animal
         var d = racine as Dictionary<string, object>;
         if (d == null) throw new FichierInvalide("Ce n'est pas un fichier d'animal.");
         var o = new Noeud(d, "");
-        if (o.Texte("format", "") != "chat-curseur/animal") throw new FichierInvalide("Ce n'est pas un fichier d'animal Chat Curseur.");
-        if (o.Nombre("version", 1, 1000) > 1) throw new FichierInvalide("Ce fichier vient d'une version plus récente de Chat Curseur.");
+        string format = o.Texte("format", ""); // l'ancien nom du projet reste accepté
+        if (format != "nebulou/animal" && format != "chat-curseur/animal") throw new FichierInvalide("Ce n'est pas un fichier d'animal Nébulou.");
+        if (o.Nombre("version", 1, 1000) > 1) throw new FichierInvalide("Ce fichier vient d'une version plus récente de Nébulou.");
 
         var a = new Animal();
         a.Id = o.Texte("id");

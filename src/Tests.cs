@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-// Contrôles intégrés : ChatCurseur.exe --test resultat.txt, --parite formes.txt ou --planche poses.png
+// Contrôles intégrés : Nebulou.exe --test resultat.txt, --parite formes.txt ou --planche poses.png
 static class Tests
 {
     static StringBuilder log; static int echecs;
@@ -22,7 +22,7 @@ static class Tests
 
     public static int Lancer(string chemin)
     {
-        log = new StringBuilder(); echecs = 0; Settings.Dossier = Path.Combine(Path.GetTempPath(), "ChatCurseurTest" + Guid.NewGuid().ToString("N"));
+        log = new StringBuilder(); echecs = 0; Settings.Dossier = Path.Combine(Path.GetTempPath(), "NebulouTest" + Guid.NewGuid().ToString("N"));
         Menagerie.Charger(); Verifier("16 animaux intégrés", Menagerie.Tous.Count == 16); Verifier("16 animations", Bib.Liste.Count == 16);
 
         // Repère : le pixel de clic est au centre du dessin, aux trois échelles d'affichage
@@ -55,6 +55,13 @@ static class Tests
         var ajout = Menagerie.Ajouter(f); Menagerie.Charger(); Verifier("animal ajouté puis retrouvé au redémarrage", Menagerie.Trouver("mon-renard").Ajoute && Menagerie.Tous.Count == 17);
         Menagerie.Retirer(Menagerie.Trouver("mon-renard")); Menagerie.Charger(); Verifier("animal retiré", Menagerie.Tous.Count == 16); File.Delete(f);
         string msg = null; File.WriteAllBytes(f, new byte[] { 0x50, 0x4B, 3, 4, 0xFF, 0xFE, 0, 0 }); try { Menagerie.Ajouter(f); } catch (FichierInvalide e) { msg = e.Message; } Verifier("fichier binaire refusé", msg != null); File.Delete(f);
+
+        // Réglages repris de l'ancien nom, sans jamais écraser les nouveaux
+        string v1 = Settings.Dossier + "-ancien", v2 = Settings.Dossier + "-nouveau"; Directory.CreateDirectory(Path.Combine(v1, "animaux")); File.WriteAllText(Path.Combine(v1, "reglages.txt"), "Animal=ours");
+        Settings.Reprendre(v1, v2); Verifier("réglages repris de Chat Curseur", File.ReadAllText(Path.Combine(v2, "reglages.txt")) == "Animal=ours" && Directory.Exists(Path.Combine(v2, "animaux")) && !Directory.Exists(v1));
+        Directory.CreateDirectory(v1); File.WriteAllText(Path.Combine(v1, "reglages.txt"), "Animal=panda"); Settings.Reprendre(v1, v2); Verifier("réglages récents gardés", File.ReadAllText(Path.Combine(v2, "reglages.txt")) == "Animal=ours");
+        Directory.Delete(v1, true); Directory.Delete(v2, true);
+        Verifier("fichier d'animal à l'ancien format accepté", Refus(bon.Replace("nebulou/animal", "chat-curseur/animal")) == null);
 
         // Réglages
         var s = new Settings { Taille = 1.35, Animal = "ours", Boule = false }; s.Enregistrer(); var s2 = Settings.Charger(); Verifier("réglages relus", s2.Taille == 1.35 && s2.Animal == "ours" && !s2.Boule);

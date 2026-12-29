@@ -19,7 +19,13 @@ public class Settings
     public int RaccourciModif = 3, RaccourciTouche = 0x43; // Ctrl + Alt + C
     public bool DansCaptures = false;
 
-    public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ChatCurseur");
+    public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nebulou");
+    // Le projet s'appelait Chat Curseur : on reprend les réglages et les animaux ajoutés sous l'ancien nom
+    public static void Reprendre(string ancien, string nouveau)
+    {
+        try { if (Directory.Exists(ancien) && !Directory.Exists(nouveau)) Directory.Move(ancien, nouveau); }
+        catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
     static string Chemin { get { return Path.Combine(Dossier, "reglages.txt"); } }
     public static string DossierAnimaux { get { return Path.Combine(Dossier, "animaux"); } }
     public static bool Existe { get { return File.Exists(Chemin); } }

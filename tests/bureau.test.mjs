@@ -42,6 +42,11 @@ test("réglages : aller-retour, valeurs abîmées, fichier de Windows", () => {
   C.lire("Taille=abc\r\nContour=99\r\nContourColor=xx\r\nRelief=peut-être\r\nRaccourciModif=3\r\nAnimal=licorne\r\n__proto__=1\r\nn'importe quoi");
   const v = C.valeurs(); assert.deepEqual([v.Taille, v.Contour, v.ContourColor, v.Relief, v.Animal], [0.8, 6, "#FFFFFF", true, "chat-noir"]);
 });
+test("un fichier d'animal à l'ancien nom du projet reste accepté", () => {
+  const B = nouveau(), t = lire("animaux/renard.animal");
+  for (const f of ["nebulou/animal", "chat-curseur/animal"]) assert.ok(!JSON.parse(B.ajouter(t.replace("nebulou/animal", f).replace('"id": "renard"', '"id": "essai-nom"'))).erreur, f);
+  B.retirer("essai-nom");
+});
 test("les 16 animaux passent la vérification, et un ajout se choisit puis se retire", () => {
   const B = nouveau(); for (const f of readdirSync(new URL("../animaux/", import.meta.url))) B.analyser(lire("animaux/" + f));
   assert.match(JSON.parse(B.ajouter(lire("animaux/renard.animal"))).erreur, /déjà inclus/);
@@ -50,7 +55,7 @@ test("les 16 animaux passent la vérification, et un ajout se choisit puis se re
 });
 test("les fichiers abîmés sont refusés avec une explication", () => {
   const B = nouveau(), non = (texte, motif) => assert.match(JSON.parse(B.ajouter(texte)).erreur || "accepté", motif);
-  non("", /abîmé/); non("[1]", /pas un fichier d'animal/); non("{}", /Chat Curseur/); non("{".repeat(9000), /abîmé/);
+  non("", /abîmé/); non("[1]", /pas un fichier d'animal/); non("{}", /Nébulou/); non("{".repeat(9000), /abîmé/);
   non(modifie(a => { a.corps.longueur = 1e9; }), /corps\.longueur.*entre 10 et 70/); non(modifie(a => { a.id = "../x"; }), /id/); non(modifie(a => { delete a.yeux; }), /Il manque « yeux »/);
   non(modifie(a => { a.version = 2; }), /plus récente/); non(modifie(a => { a.couleurs.pelage = "rouge"; }), /couleur/); non(modifie(a => { a.cri.texte = "x".repeat(15); }), /14/);
   non(modifie(a => { a.animations = { vole: {} }; }), /vole/); non(modifie(a => { a.animations = { assis: { aile: 1 } }; }), /canal/); non(modifie(a => { a.animations = { assis: { haut: [[0, 1], ["x", 2]] } }; }), /mal formée/);

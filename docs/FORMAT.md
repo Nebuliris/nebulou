@@ -2,13 +2,13 @@
 
 Un fichier `.animal` est un texte JSON encodé en UTF-8, de 256 Ko au maximum. Il ne contient que des nombres, des couleurs et du texte : l'application n'y exécute jamais rien. L'application et le site lisent les mêmes fichiers, rangés dans [`animaux/`](../animaux).
 
-Pour créer un animal, copiez-en un, changez `id` et `nom`, modifiez les valeurs, puis déposez le fichier sur la fenêtre de Chat Curseur. Si une valeur ne convient pas, l'application dit laquelle.
+Pour créer un animal, copiez-en un, changez `id` et `nom`, modifiez les valeurs, puis déposez le fichier sur la fenêtre de Nébulou. Si une valeur ne convient pas, l'application dit laquelle.
 
 ## Champs principaux
 
 | Champ | Valeur |
 | --- | --- |
-| `format` | `"chat-curseur/animal"` |
+| `format` | `"nebulou/animal"` (`"chat-curseur/animal"`, l'ancien nom du projet, reste accepté) |
 | `version` | `1` |
 | `id` | de 1 à 40 lettres minuscules, chiffres ou tirets |
 | `nom` | 80 caractères au maximum |

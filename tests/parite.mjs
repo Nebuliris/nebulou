@@ -1,5 +1,5 @@
 // Vérifie que l'application (C#) et le site (JavaScript) dessinent exactement la même chose.
-// Usage : ChatCurseur.exe --parite formes.txt   puis   node tests/parite.mjs formes.txt
+// Usage : Nebulou.exe --parite formes.txt   puis   node tests/parite.mjs formes.txt
 import fs from "node:fs";
 await import("../site/js/moteur.js");
 await import("../site/js/donnees.js");

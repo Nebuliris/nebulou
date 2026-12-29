@@ -10,16 +10,16 @@ using System.Windows.Interop;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-[assembly: AssemblyTitle("Chat Curseur")]
-[assembly: AssemblyProduct("Chat Curseur")]
+[assembly: AssemblyTitle("Nébulou")]
+[assembly: AssemblyProduct("Nébulou")]
 [assembly: AssemblyDescription("Un animal animé qui accompagne le pointeur")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 // Le raccourci marche/arrêt, reçu depuis n'importe quel logiciel
 class Raccourci
 {
-    readonly HwndSource source = new HwndSource(new HwndSourceParameters("Chat Curseur (raccourci)") { ParentWindow = new IntPtr(-3) });
+    readonly HwndSource source = new HwndSource(new HwndSourceParameters("Nebulou (raccourci)") { ParentWindow = new IntPtr(-3) });
     public Action Presse; public bool Actif;
     public Raccourci() { source.AddHook(delegate(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool pris) { if (msg == 0x312 && Presse != null) { pris = true; Presse(); } return IntPtr.Zero; }); }
     public bool Poser(int modif, int touche)
@@ -38,14 +38,20 @@ class Raccourci
 
 static class Demarrage
 {
-    const string Cle = @"Software\Microsoft\Windows\CurrentVersion\Run", Nom = "ChatCurseur";
+    const string Cle = @"Software\Microsoft\Windows\CurrentVersion\Run", Nom = "Nebulou", AncienNom = "ChatCurseur";
     static string Commande { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --discret"; } }
     public static bool Actif
     {
         get { using (var k = Registry.CurrentUser.OpenSubKey(Cle)) return k != null && k.GetValue(Nom) != null; }
         set { using (var k = Registry.CurrentUser.CreateSubKey(Cle)) if (value) k.SetValue(Nom, Commande); else k.DeleteValue(Nom, false); }
     }
-    public static void Actualiser() { if (Actif) Actif = true; } // suit l'application si on l'a déplacée
+    // Suit l'application si on l'a déplacée, et reprend le réglage fait sous l'ancien nom
+    public static void Actualiser()
+    {
+        bool ancien; using (var k = Registry.CurrentUser.OpenSubKey(Cle)) ancien = k != null && k.GetValue(AncienNom) != null;
+        if (Actif || ancien) Actif = true;
+        if (ancien) using (var k = Registry.CurrentUser.CreateSubKey(Cle)) k.DeleteValue(AncienNom, false);
+    }
 }
 
 static class Program
@@ -72,23 +78,31 @@ static class Program
         if (args.Length >= 2 && args[0] == "--planche") { Tests.Planche(args[1]); return 0; }
 
         bool premier;
-        using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "ChatCurseur.Ouvrir", out premier))
+        using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Nebulou.Ouvrir", out premier))
         {
             if (!premier) { signal.Set(); return 0; } // déjà lancé : on ouvre sa fenêtre
-            Demarrer(signal, Array.IndexOf(args, "--discret") >= 0);
+            EventWaitHandle vieux;
+            if (EventWaitHandle.TryOpenExisting("ChatCurseur.Ouvrir", out vieux))
+            {
+                vieux.Dispose();
+                MessageBox.Show("Chat Curseur s'appelle maintenant Nébulou. Quittez d'abord l'ancienne application avec son icône près de l'horloge, puis relancez Nébulou.", "Nébulou");
+                return 0;
+            }
+            if (d < 0) Settings.Reprendre(Path.Combine(Path.GetDirectoryName(Settings.Dossier), "ChatCurseur"), Settings.Dossier);
+            Demarrer(signal, Array.IndexOf(args, "--discret") >= 0, d >= 0);
         }
         return 0;
     }
     static Process Lancer(string a) { return Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, a) { UseShellExecute = false }); }
 
-    static void Demarrer(EventWaitHandle signal, bool discret)
+    static void Demarrer(EventWaitHandle signal, bool discret, bool essai)
     {
         // Le gardien est lancé par un intermédiaire : il survit donc à l'arrêt de l'application et de ses enfants
         Lancer("--garde " + Process.GetCurrentProcess().Id);
         Menagerie.Charger();
         S = Settings.Charger(); S.Animal = Menagerie.Trouver(S.Animal).Id;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        try { Demarrage.Actualiser(); } catch (UnauthorizedAccessException) { }
+        if (!essai) try { Demarrage.Actualiser(); } catch (UnauthorizedAccessException) { }
         Raccourci = new Raccourci(); Raccourci.Poser(S.RaccourciModif, S.RaccourciTouche);
         Animal = new Familier(S, Menagerie.Trouver(S.Animal));
         Raccourci.Presse = delegate { Animal.Pause = !Animal.Pause; };
@@ -100,9 +114,9 @@ static class Program
             if (f.W.WindowState == WindowState.Minimized) f.W.WindowState = WindowState.Normal;
             f.W.Activate();
         };
-        var icone = new Forms.NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Chat Curseur", Visible = true };
+        var icone = new Forms.NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Nébulou", Visible = true };
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Ouvrir Chat Curseur", null, delegate { ouvrir(); });
+        menu.Items.Add("Ouvrir Nébulou", null, delegate { ouvrir(); });
         var pause = menu.Items.Add("Mettre en pause", null, delegate { Animal.Pause = !Animal.Pause; });
         menu.Items.Add("Quitter", null, delegate { app.Shutdown(); });
         icone.ContextMenuStrip = menu; icone.DoubleClick += delegate { ouvrir(); };

@@ -1,4 +1,4 @@
-/* Chat Curseur pour Linux (X11) : fenêtre de l'animal, souris, fenêtre de réglages.
+/* Nébulou pour Linux (X11) : fenêtre de l'animal, souris, fenêtre de réglages.
    L'animal et son comportement viennent de site/js/moteur.js et src/commun/bureau.js, exécutés par QuickJS.
    Les seules touches lues sont les trois touches de volume. Rien n'est envoyé sur le réseau. */
 #include <gtk/gtk.h>
@@ -17,7 +17,7 @@
 #include <string.h>
 #include <sys/resource.h>
 
-#define VERSION_APP "2.2.0"
+#define VERSION_APP "2.3.0"
 #define MAX_FICHIER (256 * 1024)
 
 /* Fichiers inclus dans le programme */
@@ -175,7 +175,7 @@ static char *charger(void)
 }
 
 /* ---------- Démarrage avec l'ordinateur ---------- */
-static char *chemin_demarrage(void) { return g_build_filename(g_get_user_config_dir(), "autostart", "chat-curseur.desktop", NULL); }
+static char *chemin_demarrage(void) { return g_build_filename(g_get_user_config_dir(), "autostart", "nebulou.desktop", NULL); }
 static gboolean demarrage_actif(void) { char *c = chemin_demarrage(); gboolean r = g_file_test(c, G_FILE_TEST_EXISTS); g_free(c); return r; }
 static gboolean regler_demarrage(gboolean oui)
 {
@@ -185,11 +185,20 @@ static gboolean regler_demarrage(gboolean oui)
         char moi[4096]; ssize_t n = readlink("/proc/self/exe", moi, sizeof moi - 1); moi[MAX(0, n)] = 0;
         GString *q = g_string_new(NULL); // règles d'écriture d'Exec dans un fichier .desktop
         for (char *p = moi; *p; p++) { if (*p == '\\') g_string_append(q, "\\\\\\\\"); else if (strchr("\"`$", *p)) g_string_append_printf(q, "\\\\%c", *p); else if (*p == '%') g_string_append(q, "%%"); else g_string_append_c(q, *p); }
-        char *t = g_strdup_printf("[Desktop Entry]\nType=Application\nName=Chat Curseur\nExec=\"%s\" --discret\n", q->str);
+        char *t = g_strdup_printf("[Desktop Entry]\nType=Application\nName=Nébulou\nExec=\"%s\" --discret\n", q->str);
         g_mkdir_with_parents(d, 0700); ok = n > 0 && g_file_set_contents(c, t, -1, NULL); g_free(t); g_string_free(q, TRUE);
     }
     else ok = g_unlink(c) == 0 || !g_file_test(c, G_FILE_TEST_EXISTS);
     g_free(c); g_free(d); return ok;
+}
+
+/* Le projet s'appelait Chat Curseur : on reprend les réglages, les animaux ajoutés et le lancement automatique */
+static void reprendre_ancien(void)
+{
+    char *v = g_build_filename(g_get_user_config_dir(), "chat-curseur", NULL), *d = g_build_filename(g_get_user_config_dir(), "autostart", "chat-curseur.desktop", NULL);
+    if (g_file_test(v, G_FILE_TEST_IS_DIR) && !g_file_test(dossier, G_FILE_TEST_EXISTS)) g_rename(v, dossier);
+    if (g_file_test(d, G_FILE_TEST_EXISTS) && regler_demarrage(TRUE)) g_unlink(d);
+    g_free(v); g_free(d);
 }
 
 /* ---------- L'animal sur le bureau ---------- */
@@ -210,7 +219,7 @@ static gboolean preparer_x(void)
     else { composite = FALSE; visuel = DefaultVisual(dpy, DefaultScreen(dpy)); profondeur = DefaultDepth(dpy, DefaultScreen(dpy)); if (profondeur < 24) return FALSE; }
     XSetWindowAttributes a = { .override_redirect = True, .colormap = XCreateColormap(dpy, racine, visuel, AllocNone), .border_pixel = 0, .background_pixmap = None };
     fen = XCreateWindow(dpy, racine, -5000, -5000, 1, 1, 0, profondeur, InputOutput, visuel, CWOverrideRedirect | CWColormap | CWBorderPixel | CWBackPixmap, &a);
-    XStoreName(dpy, fen, "Chat Curseur (animal)"); gc = XCreateGC(dpy, fen, 0, NULL);
+    XStoreName(dpy, fen, "Nebulou (animal)"); gc = XCreateGC(dpy, fen, 0, NULL);
     XserverRegion r = XFixesCreateRegion(dpy, NULL, 0); XFixesSetWindowShapeRegion(dpy, fen, ShapeInput, 0, 0, r); XFixesDestroyRegion(dpy, r); // les clics traversent l'animal
     if (XQueryExtension(dpy, "XInputExtension", &xi_op, &ev, &er) && XIQueryVersion(dpy, &maj, &min_) == Success)
     {
@@ -461,7 +470,7 @@ static gboolean remplir_plus_tard(gpointer reglages)
         if (w) gtk_box_pack_start(GTK_BOX(panneau), w, FALSE, FALSE, 0);
         g_free(type); g_free(tx); g_free(cle); JS_FreeValue(js, r);
     }
-    GtkWidget *q = gtk_button_new_with_label("Quitter Chat Curseur"); gtk_widget_set_halign(q, GTK_ALIGN_START); g_signal_connect(q, "clicked", G_CALLBACK(quitter), NULL); gtk_box_pack_start(GTK_BOX(panneau), q, FALSE, FALSE, 4);
+    GtkWidget *q = gtk_button_new_with_label("Quitter Nébulou"); gtk_widget_set_halign(q, GTK_ALIGN_START); g_signal_connect(q, "clicked", G_CALLBACK(quitter), NULL); gtk_box_pack_start(GTK_BOX(panneau), q, FALSE, FALSE, 4);
     gtk_widget_show_all(panneau); gtk_adjustment_set_value(adj, pos); JS_FreeValue(js, l); JS_FreeValue(js, o); g_free(id); g_free(nom); return G_SOURCE_REMOVE;
 }
 // Les boutons se reconstruisent après la fin de leur propre clic
@@ -475,7 +484,7 @@ static GdkPixbuf *image_icone(void)
 static void ouvrir(void)
 {
     if (fenetre) { gtk_window_present(GTK_WINDOW(fenetre)); return; }
-    fenetre = gtk_application_window_new(app); gtk_window_set_title(GTK_WINDOW(fenetre), "Chat Curseur"); gtk_window_set_default_size(GTK_WINDOW(fenetre), 900, 640); GdkPixbuf *p = image_icone(); if (p) { gtk_window_set_icon(GTK_WINDOW(fenetre), p); g_object_unref(p); }
+    fenetre = gtk_application_window_new(app); gtk_window_set_title(GTK_WINDOW(fenetre), "Nébulou"); gtk_window_set_default_size(GTK_WINDOW(fenetre), 900, 640); GdkPixbuf *p = image_icone(); if (p) { gtk_window_set_icon(GTK_WINDOW(fenetre), p); g_object_unref(p); }
     GtkWidget *tout = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *corps = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14), *g = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10); gtk_container_add(GTK_CONTAINER(fenetre), tout);
     bandeau = gtk_revealer_new(); bandeau_texte = etiquette("", NULL); gtk_label_set_max_width_chars(GTK_LABEL(bandeau_texte), 90); GtkWidget *bb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0); classe(bb, "bandeau"); gtk_box_pack_start(GTK_BOX(bb), bandeau_texte, TRUE, TRUE, 0); gtk_container_add(GTK_CONTAINER(bandeau), bb);
     gtk_box_pack_start(GTK_BOX(tout), bandeau, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(tout), corps, TRUE, TRUE, 0); gtk_container_set_border_width(GTK_CONTAINER(corps), 14);
@@ -500,7 +509,7 @@ static void ouvrir(void)
 /* ---------- Icône et menu ---------- */
 static void menu(GtkStatusIcon *i, guint b, guint t, gpointer x)
 {
-    GtkWidget *m = gtk_menu_new(), *a = gtk_menu_item_new_with_label("Ouvrir Chat Curseur"), *p = gtk_menu_item_new_with_label(en_pause ? "Reprendre" : "Mettre en pause"), *q = gtk_menu_item_new_with_label("Quitter");
+    GtkWidget *m = gtk_menu_new(), *a = gtk_menu_item_new_with_label("Ouvrir Nébulou"), *p = gtk_menu_item_new_with_label(en_pause ? "Reprendre" : "Mettre en pause"), *q = gtk_menu_item_new_with_label("Quitter");
     g_signal_connect(a, "activate", G_CALLBACK(ouvrir), NULL); g_signal_connect(p, "activate", G_CALLBACK(basculer_pause), NULL); g_signal_connect(q, "activate", G_CALLBACK(quitter), NULL);
     gtk_menu_shell_append(GTK_MENU_SHELL(m), a); gtk_menu_shell_append(GTK_MENU_SHELL(m), p); gtk_menu_shell_append(GTK_MENU_SHELL(m), q); gtk_widget_show_all(m); gtk_menu_popup_at_pointer(GTK_MENU(m), NULL);
 }
@@ -518,10 +527,10 @@ static void lancer(void)
         "switch:checked{background-color:#1B1B1F;background-image:none;border-color:#1B1B1F} scale highlight{background-color:#1B1B1F;background-image:none;border-color:#1B1B1F}", -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); g_object_unref(css);
     premiere_erreur = charger(); if (demarrage_actif()) regler_demarrage(TRUE); // suit l'application si on l'a déplacée
-    if (!preparer_x()) { fprintf(stderr, "Chat Curseur a besoin d'un écran X11.\n"); exit(1); }
+    if (!preparer_x()) { fprintf(stderr, "Nébulou a besoin d'un écran X11.\n"); exit(1); }
     g_timeout_add_full(G_PRIORITY_DEFAULT, 13, tic, NULL, NULL);
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS GdkPixbuf *p = image_icone();
-    if (p) { icone = gtk_status_icon_new_from_pixbuf(p); gtk_status_icon_set_tooltip_text(icone, "Chat Curseur"); g_signal_connect(icone, "activate", G_CALLBACK(ouvrir), NULL); g_signal_connect(icone, "popup-menu", G_CALLBACK(menu), NULL); g_object_unref(p); }
+    if (p) { icone = gtk_status_icon_new_from_pixbuf(p); gtk_status_icon_set_tooltip_text(icone, "Nébulou"); g_signal_connect(icone, "activate", G_CALLBACK(ouvrir), NULL); g_signal_connect(icone, "popup-menu", G_CALLBACK(menu), NULL); g_object_unref(p); }
     G_GNUC_END_IGNORE_DEPRECATIONS
 }
 static int commande(GApplication *a, GApplicationCommandLine *l, gpointer x)
@@ -551,17 +560,18 @@ static void tourner(double duree, gboolean bouge, const char *nom)
 int main(int argc, char **argv)
 {
     g_setenv("GDK_BACKEND", "x11", TRUE); t0 = g_get_monotonic_time() / 1e6;
-    if (argc > 1 && !strcmp(argv[1], "--version")) { puts("Chat Curseur " VERSION_APP); return 0; }
-    dossier = g_build_filename(g_get_user_config_dir(), "chat-curseur", NULL); dossier_animaux = g_build_filename(dossier, "animaux", NULL); fichier_reglages = g_build_filename(dossier, "reglages.txt", NULL);
+    if (argc > 1 && !strcmp(argv[1], "--version")) { puts("Nébulou " VERSION_APP); return 0; }
+    dossier = g_build_filename(g_get_user_config_dir(), "nebulou", NULL); dossier_animaux = g_build_filename(dossier, "animaux", NULL); fichier_reglages = g_build_filename(dossier, "reglages.txt", NULL);
     if (!preparer_js()) return 1;
     if (argc > 2 && !strcmp(argv[1], "--planche")) return planche(argv[2]);
-    if (!g_getenv("DISPLAY")) { fprintf(stderr, "Chat Curseur a besoin d'un écran X11 ou de XWayland.\n"); return 1; }
+    if (!g_getenv("DISPLAY")) { fprintf(stderr, "Nébulou a besoin d'un écran X11 ou de XWayland.\n"); return 1; }
     XSetErrorHandler(ignorer); // une fenêtre voisine qui disparaît ne doit pas arrêter l'animal
     if (argc > 1 && !strcmp(argv[1], "--mesure"))
     {
         gtk_init(&argc, &argv); if (!preparer_x()) return 1;
         simule = TRUE; g_timeout_add(13, tic, NULL); tourner(1, TRUE, "départ"); tourner(6, TRUE, "en mouvement"); tourner(1.5, FALSE, "transition"); tourner(2.5, FALSE, "assis"); tourner(6, FALSE, "transition"); tourner(5, FALSE, "endormi"); return 0;
     }
-    app = gtk_application_new("fr.nebuliris.ChatCurseur", G_APPLICATION_HANDLES_COMMAND_LINE); g_signal_connect(app, "command-line", G_CALLBACK(commande), NULL);
+    reprendre_ancien();
+    app = gtk_application_new("fr.nebuliris.Nebulou", G_APPLICATION_HANDLES_COMMAND_LINE); g_signal_connect(app, "command-line", G_CALLBACK(commande), NULL);
     int r = g_application_run(G_APPLICATION(app), argc, argv); if (dpy) XCloseDisplay(dpy); return r;
 }

@@ -83,8 +83,9 @@ var B = (function () {
     try { d = JSON.parse(texte.replace(/^\uFEFF/, "")); } catch (e) { refuser("Le fichier est abîmé ou incomplet."); }
     if (!estObjet(d)) refuser("Ce n'est pas un fichier d'animal.");
     const o = noeud(d, "");
-    if (o.texte("format", "") !== "chat-curseur/animal") refuser("Ce n'est pas un fichier d'animal Chat Curseur.");
-    if (o.nombre("version", 1, 1000) > 1) refuser("Ce fichier vient d'une version plus récente de Chat Curseur.");
+    if (!["nebulou/animal", "chat-curseur/animal"].includes(o.texte("format", ""))) // l'ancien nom du projet reste accepté
+      refuser("Ce n'est pas un fichier d'animal Nébulou.");
+    if (o.nombre("version", 1, 1000) > 1) refuser("Ce fichier vient d'une version plus récente de Nébulou.");
     if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(o.texte("id"))) refuser("« id » doit contenir de 1 à 40 lettres minuscules, chiffres ou tirets.");
     o.texte("nom"); o.choix("famille", ["chats", "chiens", "araignees", "petits", "sauvages"]); o.texte("auteur", "");
     const araignee = o.choix("espece", ["quadrupede", "araignee"]) === "araignee";
@@ -248,7 +249,7 @@ var B = (function () {
         { type: "titre", texte: "Général" },
         { type: "demarrage", texte: systeme === "mac" ? "Lancer à l'ouverture de session" : "Lancer au démarrage de l'ordinateur" },
         { type: "note", texte: systeme === "mac" ? "Ctrl + Option + C met l'animal en pause ou le ramène." : "Ctrl + Alt + C met l'animal en pause ou le ramène." },
-        { type: "note", texte: systeme === "mac" ? "Fermer cette fenêtre laisse l'animal sur le bureau. Pour la rouvrir, utilisez l'icône de la barre des menus." : "Fermer cette fenêtre laisse l'animal sur le bureau. Pour la rouvrir, relancez Chat Curseur." }
+        { type: "note", texte: systeme === "mac" ? "Fermer cette fenêtre laisse l'animal sur le bureau. Pour la rouvrir, utilisez l'icône de la barre des menus." : "Fermer cette fenêtre laisse l'animal sur le bureau. Pour la rouvrir, relancez Nébulou." }
       ]
     });
   }

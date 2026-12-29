@@ -306,7 +306,7 @@ class Fenetre
             c = Bascule(p, "Lancer au démarrage de Windows", auto, delegate(bool v) { try { Demarrage.Actif = v; } catch (UnauthorizedAccessException) { c.IsChecked = !v; Dire("Windows refuse ce réglage sur cet ordinateur."); } });
             Bascule(p, "Montrer l'animal dans les captures d'écran", s.DansCaptures, delegate(bool v) { s.DansCaptures = v; Appliquer(false); });
             Note(p, "Fermer cette fenêtre laisse l'animal sur le bureau. Pour la rouvrir, utilisez l'icône près de l'horloge.");
-            var q = new Button { Content = "Quitter Chat Curseur", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0) }; q.Click += delegate { Application.Current.Shutdown(); }; p.Children.Add(q);
+            var q = new Button { Content = "Quitter Nébulou", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0) }; q.Click += delegate { Application.Current.Shutdown(); }; p.Children.Add(q);
         }
     }
 

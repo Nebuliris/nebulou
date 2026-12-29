@@ -1,5 +1,5 @@
 {
-  "format": "chat-curseur/animations",
+  "format": "nebulou/animations",
   "version": 1,
   "defauts": {
     "assis": 0, "couche": 0, "boule": 0, "pendu": 0, "haut": 0, "avant": 0, "croupeZ": 0, "poitrailZ": 0, "ecrase": 0, "souffle": 0, "flip": 0,

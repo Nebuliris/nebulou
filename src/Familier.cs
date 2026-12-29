@@ -41,7 +41,7 @@ class Familier : Forms.NativeWindow
     void Boucle()
     {
         // Couche transparente, traversée par les clics, hors barre des tâches, jamais activée, toujours au premier plan
-        CreateHandle(new Forms.CreateParams { Caption = "Chat Curseur (animal)", Style = unchecked((int)0x80000000), ExStyle = 0x80000 | 0x20 | 0x80 | 0x08000000 | 0x8, X = -5000, Y = -5000, Width = 1, Height = 1 });
+        CreateHandle(new Forms.CreateParams { Caption = "Nebulou (animal)", Style = unchecked((int)0x80000000), ExStyle = 0x80000 | 0x20 | 0x80 | 0x08000000 | 0x8, X = -5000, Y = -5000, Width = 1, Height = 1 });
         Native.EcouterSouris(); Native.PoserRepere(reglages); pret.Set();
 
         var rig = new Rig(); var options = new OptionsRig(); var peintre = new Peintre(); Native.Toile toile = null;

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Chat Curseur
+Name=Nébulou
 Comment=Un petit animal qui suit la souris
-Exec=chat-curseur
-Icon=chat-curseur
+Exec=nebulou
+Icon=nebulou
 Terminal=false
 Categories=Game;Amusement;
