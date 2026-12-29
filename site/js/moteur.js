@@ -151,18 +151,19 @@
     const mix = (d, a, c, b, p) => d * de + a * as + c * co + b * bo + p * pe;
 
     // Torse : deux sphères, croupe et poitrail
+    const La = min(L, 38); // assis, un animal long se tasse
     let ruF, ruZ, chF, chZ;
     if (araignee) {
       ruF = mix(-L * 0.5, -L * 0.5, -L * 0.5, -3, -3); chF = mix(L * 0.25, L * 0.25, L * 0.25, 3, 2);
       ruZ = mix(H + R * 0.7, H * 0.62 + R * 0.7, R * 0.92, Rb, H + R * 0.8); chZ = mix(H + Q, H * 0.62 + Q, Q + 1, Rb, H + R + L * 0.75);
     } else {
-      ruF = mix(-L / 2, -L * 0.3, -L * 0.45, -3, -3); chF = mix(L / 2, -L * 0.3 + L * 0.42, L * 0.45, 3, 2);
-      ruZ = mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = mix(H + Q * 0.98, R * 0.95 + L * 0.66, Q * 0.92, Rb, H + R + L * 0.95);
+      ruF = mix(-L / 2, -La * 0.3, -L * 0.45, -3, -3); chF = mix(L / 2, La * 0.12, L * 0.45, 3, 2);
+      ruZ = mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = mix(H + Q * 0.98, R * 0.95 + La * 0.54, Q * 0.92, Rb, H + R + L * 0.95);
     }
     const haut = P.haut, av = P.avant;
     ruF += av; chF += av; ruZ += haut + P.croupeZ * H; chZ += haut + P.poitrailZ * H;
     const gonfle = 1 + P.souffle * 0.018;
-    const rR = lerp(R, Rb, bo) * gonfle, rQ = lerp(Q, Rb, bo) * gonfle;
+    const rR = lerp(R * (araignee ? 1 : 1 + 0.12 * as), Rb, bo) * gonfle, rQ = lerp(Q, Rb, bo) * gonfle;
 
     // Tête
     const tr = T.rayon;
@@ -199,10 +200,11 @@
     const ellipse = (g, x, y, rx, ry, ang, c, ext, relief) => g.push({ k: "ell", x, y, rx, ry, ang, c, a: 1, ext, relief });
     const trait = (g, pts, w, c, a) => g.push({ k: "trait", pts, w, c, a: a === undefined ? 1 : a });
     // Pastille posée sur une sphère : se raccourcit en tournant, disparaît au bord
-    function pastille(g, x, y, r, d, angle, c, marge) {
-      if (d[2] < (marge || 0)) return;
+    function pastille(g, x, y, r, d, angle, c, alpha) {
+      if (d[2] < 0) return;
       const ca = cos(angle), sa = sin(angle);
       ellipse(g, x + r * ca * d[0], y + r * ca * d[1], max(0.01, r * sa * d[2]), r * sa, atan2(d[1], d[0]), c, false, false);
+      if (alpha !== undefined) g[g.length - 1].a = alpha;
     }
 
     // Torse
@@ -217,7 +219,7 @@
         return [q[0], q[1], dir(nf, s, nz)[2]];
       };
       if (A.ventre) {
-        const d = dir(aZ * 0.9 + aF * 0.45, 0, -aF * 0.9 + aZ * 0.05), n2 = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        const d = dir(aZ * 0.9 + aF * 0.45, 0, -aF * (0.9 - 0.6 * as) + aZ * 0.05), n2 = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
         pastille(torse, ch[0], ch[1], rQ, [d[0] / n2, d[1] / n2, d[2] / n2], A.ventre * RAD, K.clair);
       }
       for (const m of A.motifs || []) {
@@ -297,20 +299,20 @@
         pF += F * portee; pZ2 += Z * portee + haut * (1 - pe);
         const e = pt(eF, eL, eZ); let p = pt(pF, pL, pZ2);
         const coup = avant ? coups[i] : 0;
-        const g = groupe(e[2] + (avant ? as * 9 + co * 6 : as * 5) + bo * 4 + coup * 60 + (avant ? pe * -30 : 0));
+        const g = groupe(e[2] + (avant ? as * 9 + co * 6 : as * 5) + bo * 4 + (avant ? pe * -30 : 0));
         p = frappe(s, e, p, coup, 50);
         const ombre = o.relief === false ? 0 : borne((c0p - e[2] + 1) / (ec * 2.4), 0, 1) * 0.24 * (1 - bo);
         const cm = mel(K.membres, 0, ombre), cp = mel(K.pattes, 0, ombre);
-        const r1 = (avant ? ep * 1.2 : lerp(ep * 1.55, R * 0.62, max(as, co))), r2 = ep;
+        const r1 = (avant ? ep * 1.15 : lerp(ep * 1.5, R * 0.7, max(as, co))), r2 = ep;
         reperes.push(p);
         capsule(g, e, r1, p, r2, cm, true, false);
         const q = [p[0] - e[0], p[1] - e[1]], v = dir(1, 0, 0);
-        const av2 = (1 - coup) * (1 - pe) * ep * 0.75, bout = [p[0] + v[0] * av2, p[1] + v[1] * av2 * 0.8, p[2]];
+        const av2 = (1 - coup) * (1 - pe) * ep * 0.5, bout = [p[0] + v[0] * av2, p[1] + v[1] * av2 * 0.8, p[2]];
         if (A.couleurs.pattes) {
           const h = C.chaussette || 0.45;
           capsule(g, [p[0] - q[0] * h, p[1] - q[1] * h], lerp(r2, r1, h * 0.6), p, r2, cp, false, false);
         }
-        capsule(g, p, r2, bout, r2 * 0.94, cp, true, false);
+        capsule(g, p, r2 * 1.06, bout, r2 * 1.02, cp, true, false);
       }
     }
 
@@ -368,8 +370,8 @@
       const d = [dU[0] / nU, dU[1] / nU], l = O.longueur, r = O.taille, ouv = f[2];
       if (O.forme === "pointues") {
         const bout = [base[0] + d[0] * l, base[1] + d[1] * l];
-        capsule(liste, base, r, bout, 1.6, K.oreilles, true, false);
-        if (ouv > 0.1) capsule(liste, [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], r * 0.56 * min(1, ouv * 1.4), [base[0] + d[0] * l * 0.74 + f[0] * r * 0.2, base[1] + d[1] * l * 0.74 + f[1] * r * 0.2], 0.9, K.interieur, false, false);
+        capsule(liste, base, r, bout, r * 0.27, K.oreilles, true, false);
+        if (ouv > 0.1) capsule(liste, [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], r * 0.56 * min(1, ouv * 1.4), [base[0] + d[0] * l * 0.74 + f[0] * r * 0.2, base[1] + d[1] * l * 0.74 + f[1] * r * 0.2], r * 0.16, K.interieur, false, false);
       } else if (O.forme === "rondes") {
         const c = [base[0] + d[0] * l, base[1] + d[1] * l];
         capsule(liste, base, r * 0.7, c, r, K.oreilles, true, false);
@@ -384,9 +386,9 @@
           capsule(liste, [m1[0] + dx, m1[1] + dy], r * k, [m2[0] + dx, m2[1] + dy], r * k * 0.6, K.interieur, false, false);
         }
       } else { // tombantes
-        const g = td(-sin(ar * RAD) * 0.6, s * O.ouverture, -cos(ar * RAD)), l2 = b[2] > -0.45 ? devant : derriere;
-        const m1 = [base[0] + td(0, s, 0)[0] * r * 0.5, base[1] + td(0, s, 0)[1] * r * 0.5];
-        capsule(l2, m1, r * 0.78, [m1[0] + g[0] * l, m1[1] + g[1] * l], r, K.oreilles, true, false);
+        const g = td(-sin(ar * RAD) * 0.6, s * O.ouverture, -cos(ar * RAD)), l2 = b[2] > 0.1 ? devant : derriere;
+        const m1 = [base[0] + td(0, s, 0)[0] * r * 0.25, base[1] + td(0, s, 0)[1] * r * 0.25];
+        capsule(l2, m1, r * 0.7, [m1[0] + g[0] * l, m1[1] + g[1] * l], r, K.oreilles, true, false);
       }
     }
     for (const f of derriere) gT.push(f);
@@ -401,9 +403,14 @@
     const museau = () => {
       const larM = (M.largeur || 1.2);
       const rx = mus.r * (1 + (larM - 1) * max(0, mus.d[2]));
-      ellipse(gT, mus.x, mus.y, rx, mus.r, incl, M.couleur ? hex(M.couleur) : K.clair, true, false);
+      const c = M.couleur ? hex(M.couleur) : K.clair, e = rx * 0.4 * max(0, mus.d[2]);
+      for (const s of [-1, 1]) ellipse(gT, mus.x + s * e * cInc, mus.y + s * e * sInc, rx - e, mus.r * 0.86, incl, c, true, false);
     };
     if (mus && mus.d[2] <= 0.05) museau();
+    for (const s of [1, -1]) { // les joues élargissent le bas du visage
+      const q = sur(sph(s * 42, -24), tr * 0.42);
+      ellipse(gT, q[0], q[1], tr * 0.68, tr * 0.62, incl, K.tete, true, false);
+    }
     ellipse(gT, hx, hy, tr * larg, tr, incl, K.tete, true, true);
 
     // Motifs du visage
@@ -420,9 +427,11 @@
         for (const s of [-1, 1]) { lignes(s * 62, 2, 6, m.epaisseur * 0.9, c, s * 100); lignes(s * 60, -16, -14, m.epaisseur * 0.9, c, s * 98); }
       } else for (const s of m.azimut ? [-1, 1] : [1]) {
         const d = sph(s * (m.azimut || 0), m.elevation || 0), e = etire(d);
+        if (m.azimut && d[2] < 0.3) continue; // pas de liseré au bord de la tête
         pastille(gT, hx + (e[0] - d[0]) * tr * cos(m.rayon * RAD), hy + (e[1] - d[1]) * tr * cos(m.rayon * RAD), tr, d, m.rayon * RAD, c);
       }
     }
+    for (const s of [-1, 1]) { const d = sph(s * (A.yeux.ecart + 17), A.yeux.hauteur - 21); if (d[2] > 0.1) { const q = sur(d, tr * 0.97); ellipse(gT, q[0], q[1], tr * 0.19 * min(1, d[2] * 1.3), tr * 0.115, incl, 0xf47c86, false, false); gT[gT.length - 1].a = lum(K.tete) < 80 ? 0.3 : 0.42; } }
     if (mus && mus.d[2] > 0.05) museau();
 
     // Yeux
@@ -431,22 +440,23 @@
     const loc = (cx, cy, x, y) => [cx + x * cInc - y * sInc, cy + x * sInc + y * cInc];
     for (let s = 1; s >= -1; s -= 2) {
       const d = sph(s * E.ecart, E.hauteur);
-      if (d[2] > 0.05) {
+      if (d[2] > 0.27) {
         const q = sur(d, tr * 0.95), r = E.taille, kx = sqrt(max(0, 1 - d[0] * d[0])) * min(1, d[2] * 3), ky = min(1, d[2] * 3);
         const trace = E.fondSombre ? 0xf2f2f5 : K.trait;
         if (eto > 0.5) {
-          const w = r * 0.72 * kx, h = r * 0.72;
-          trait(gT, [loc(q[0], q[1], -w, -h), loc(q[0], q[1], w, h)], 2.6, trace); trait(gT, [loc(q[0], q[1], w, -h), loc(q[0], q[1], -w, h)], 2.6, trace);
+          const w = r * 0.75 * kx * s, h = r * 0.62; // yeux plissés : > <
+          trait(gT, [loc(q[0], q[1], w, -h), loc(q[0], q[1], -w * 0.8, 0), loc(q[0], q[1], w, h)], 2.4, trace);
         } else if (ouvert < 0.22) {
           const w = r * 0.95 * kx, l = [];
           for (let i = 0; i <= 6; i++) { const u = i / 3 - 1; l.push(loc(q[0], q[1], u * w, (1 - u * u) * r * 0.6)); }
           trait(gT, l, 2.3, trace);
         } else {
           const rx = r * kx, ry = r * 1.12 * ky * ouvert;
-          if (E.cercle !== false) ellipse(gT, q[0], q[1], rx, ry, incl, K.yeux, false, false);
+          if (E.cercle !== false) { ellipse(gT, q[0], q[1], rx, ry, incl, 0x1d1a20, false, false); ellipse(gT, q[0], q[1], rx * 0.86, ry * 0.88, incl, K.yeux, false, false); }
           const pr = E.cercle === false ? 1 : E.pupille || 0.62, px = q[0] + gx * rx * (1 - pr) * 0.8, py = q[1] + gy * ry * (1 - pr) * 0.8;
           ellipse(gT, px, py, rx * pr * (E.fente || 1), ry * min(1, pr * 1.12), incl, 0x17171b, false, false);
-          ellipse(gT, px + rx * 0.24, py - ry * 0.34, rx * 0.26, ry * 0.26, 0, 0xffffff, false, false);
+          ellipse(gT, px - rx * 0.26, py - ry * 0.36, rx * 0.31, ry * 0.3, 0, 0xffffff, false, false);
+          ellipse(gT, px + rx * 0.3, py + ry * 0.36, rx * 0.15, ry * 0.15, 0, 0xffffff, false, false);
         }
       }
     }
@@ -456,7 +466,7 @@
       const q = sur(d, tr * 0.96), r = x[2];
       ellipse(gT, q[0], q[1], r * min(1, d[2] * 1.6), r, incl, E.cercle === false ? 0x17171b : K.yeux, false, false);
       ellipse(gT, q[0], q[1], r * 0.62 * min(1, d[2] * 1.6), r * 0.62, incl, 0x17171b, false, false);
-      if (r > 2) ellipse(gT, q[0] + r * 0.25, q[1] - r * 0.3, r * 0.25, r * 0.25, 0, 0xffffff, false, false);
+      if (r > 2) ellipse(gT, q[0] - r * 0.25, q[1] - r * 0.3, r * 0.25, r * 0.25, 0, 0xffffff, false, false);
     }
 
     // Nez, bouche, moustaches
@@ -464,8 +474,8 @@
     const nd = sph(0, me + (mus ? 24 : -26)), bd = sph(0, me + (mus ? -20 : -34)), bou = P.bouche;
     if (nd[2] > 0.02) {
       const nx = mx + nd[0] * mr, ny = my + nd[1] * mr, kx = max(0.35, sqrt(max(0, 1 - nd[0] * nd[0])));
-      const bx = mx + bd[0] * mr * 0.96, by = my + bd[1] * mr * 0.96, w = (mus ? mr * 0.5 : 5) * max(0.3, sqrt(max(0, 1 - bd[0] * bd[0])));
-      const ligne = M && lum(M.couleur ? hex(M.couleur) : K.clair) < 90 ? 0xb9b9c6 : 0x4a3a38;
+      const bx = mx + bd[0] * mr * 0.96, by = my + bd[1] * mr * 0.96, w = (mus ? mr * 0.42 : 4) * max(0.3, sqrt(max(0, 1 - bd[0] * bd[0])));
+      const ligne = M && lum(M.couleur ? hex(M.couleur) : K.clair) < 90 ? 0x958b92 : 0x4a3a38;
       if (bou > 0.05) {
         const h = mr * 0.62 * bou * (mus ? 1 : 0.5), q = loc(bx, by, 0, h * 0.35);
         ellipse(gT, q[0], q[1], w * 0.8, h, incl, 0x5a2430, false, false);
@@ -473,12 +483,15 @@
       } else {
         for (const s of [-1, 1]) {
           const l = [];
-          for (let i = 0; i <= 5; i++) { const u = i / 5; l.push(loc(bx, by, s * u * w, sin(PI * u) * 2.6 + (mus ? 0 : -u * 1.5))); }
-          trait(gT, l, 1.4, ligne);
+          for (let i = 0; i <= 5; i++) { const u = i / 5; l.push(loc(bx, by, s * u * w, sin(PI * u) * 1.9 - u * 0.6)); }
+          trait(gT, l, 1.3, ligne);
         }
         if (M && M.nez) trait(gT, [[nx, ny], [bx, by]], 1.3, ligne);
       }
-      if (M && M.nez) ellipse(gT, nx, ny, M.nez * 1.3 * kx, M.nez * 0.95, incl, K.nez, false, false);
+      if (M && M.nez) { // petit triangle arrondi
+        const n = M.nez, g0 = loc(nx, ny, -n * 0.62 * kx, -n * 0.2), g1 = loc(nx, ny, n * 0.62 * kx, -n * 0.2), b0 = loc(nx, ny, 0, n * 0.45);
+        capsule(gT, g0, n * 0.52, g1, n * 0.52, K.nez, false, false); capsule(gT, loc(nx, ny, 0, -n * 0.1), n * 0.7, b0, n * 0.36, K.nez, false, false);
+      }
     }
     if (A.crochets) for (const s of [-1, 1]) {
       const d = sph(s * 13, -48); if (d[2] < 0.05) continue;
@@ -488,9 +501,9 @@
     if (A.moustaches) for (const s of [-1, 1]) {
       const d = sph(s * 38, (me || -12) + 2); if (d[2] < 0.02) continue;
       const q = sur(d, tr * 0.95), c = td(0.25, s, 0);
-      for (let i = -1; i <= 1; i++) {
-        const v = td(0.1, s, -i * 0.2);
-        trait(gT, [[q[0], q[1] + i * 2.6], [q[0] + v[0] * 17 + c[0] * 2, q[1] + i * 2.6 + v[1] * 17]], 1, lum(K.tete) < 80 ? 0xa9a9b8 : 0x6b5d58, 0.9);
+      for (let i = 0; i <= 1; i++) {
+        const v = td(0.1, s, 0.12 - i * 0.26), y0 = q[1] + i * 3.4 - 1;
+        trait(gT, [[q[0], y0], [q[0] + v[0] * 7 + c[0], y0 + v[1] * 7 - 0.4], [q[0] + v[0] * 13 + c[0] * 2, y0 + v[1] * 13 + 0.6]], 0.8, lum(K.tete) < 80 ? 0xa9a9b8 : 0x6b5d58, 0.55);
       }
     }
     for (const f of devant) gT.push(f);
@@ -501,7 +514,7 @@
 
     // Ombre au sol
     const rO = (araignee ? C.envergure * 0.72 : L * 0.42 + R * 0.75) * lerp(1, 0.8, max(as, bo)), alt = max(0, haut) / 60;
-    const aO = 0.2 * (1 - pe) * max(0, 1 - alt);
+    const aO = 0.13 * (1 - pe) * max(0, 1 - alt);
     const ombre = aO > 0.005 ? { k: "ell", x: cF * cos(yaw) * 0.6, y: (araignee ? 2 : 1) + cF * sin(yaw) * SP * 0.6, rx: rO * (0.8 + 0.2 * abs(cos(yaw))) * (1 - alt * 0.5), ry: rO * 0.3 * (1 - alt * 0.5), ang: 0, c: 0x000000, a: aO } : null;
 
     const sommet = [hx + hautT[0] * tr, hy - tr * max(0.95, -hautT[1])];
@@ -593,7 +606,7 @@
         if (f.relief && o.relief !== false) {
           const h = f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)];
           const g = x.createLinearGradient(0, h[0], 0, h[1]);
-          g.addColorStop(0, css(mel(f.c, 0xffffff, 0.17))); g.addColorStop(0.5, css(f.c)); g.addColorStop(1, css(mel(f.c, 0, 0.14)));
+          g.addColorStop(0, css(mel(f.c, 0xffffff, 0.1))); g.addColorStop(0.55, css(f.c));
           x.fillStyle = g;
         } else x.fillStyle = css(f.c);
         x.fill();

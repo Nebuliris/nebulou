@@ -14,12 +14,12 @@
     "yeux": "#F6D04D",
     "nez": "#D9727C"
   },
-  "corps": {"longueur": 44, "croupe": 17, "poitrail": 17.5, "pattes": 18, "epaisseur": 7, "ecart": 9.5},
-  "tete": {"rayon": 24, "largeur": 1.14, "avant": 12, "haut": 21},
-  "museau": {"taille": 10, "saillie": 3, "elevation": -23, "largeur": 1.4, "nez": 3.7},
-  "yeux": {"taille": 5.4, "ecart": 27, "hauteur": 7, "pupille": 0.55},
+  "corps": {"longueur": 37, "croupe": 17.7, "poitrail": 17.5, "pattes": 12.2, "epaisseur": 7.7, "ecart": 9},
+  "tete": {"rayon": 28.3, "largeur": 1.14, "avant": 10.2, "haut": 16.8},
+  "museau": {"taille": 8.8, "saillie": 1.5, "elevation": -27, "largeur": 1.4, "nez": 3},
+  "yeux": {"taille": 6.6, "ecart": 30, "hauteur": 0, "pupille": 0.72},
   "oreilles": {"forme": "rondes", "taille": 8, "longueur": 5, "elevation": 47, "ouverture": 0.6},
-  "queue": {"forme": "fine", "longueur": 52, "epaisseur": 4.8, "pointe": 0.05, "bout": 2, "anneaux": true},
+  "queue": {"forme": "fine", "longueur": 45.8, "epaisseur": 5.5, "pointe": 0.05, "bout": 2, "anneaux": true},
   "ventre": 44,
   "moustaches": true,
   "motifs": [

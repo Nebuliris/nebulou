@@ -14,12 +14,12 @@
     "yeux": "#22222A",
     "nez": "#EE8F99"
   },
-  "corps": {"longueur": 30, "croupe": 16.5, "poitrail": 13, "pattes": 8, "epaisseur": 4.4, "ecart": 8, "chaussette": 0.2},
-  "tete": {"rayon": 19.5, "largeur": 1.06, "avant": 11, "haut": 17},
-  "museau": {"taille": 6.6, "saillie": 7, "elevation": -16, "largeur": 1.1, "nez": 3},
-  "yeux": {"taille": 4.6, "ecart": 30, "hauteur": 7, "cercle": false},
+  "corps": {"longueur": 25.2, "croupe": 17.2, "poitrail": 13, "pattes": 5.4, "epaisseur": 4.8, "ecart": 7.6, "chaussette": 0.2},
+  "tete": {"rayon": 23, "largeur": 1.06, "avant": 9.3, "haut": 13.6},
+  "museau": {"taille": 6.6, "saillie": 4, "elevation": -24, "largeur": 1.1, "nez": 2.6},
+  "yeux": {"taille": 6, "ecart": 32, "hauteur": 0, "cercle": false},
   "oreilles": {"forme": "rondes", "taille": 13.5, "longueur": 9, "elevation": 42, "ouverture": 0.8},
-  "queue": {"forme": "fine", "longueur": 56, "epaisseur": 2.4, "pointe": 0.35},
+  "queue": {"forme": "fine", "longueur": 49.3, "epaisseur": 2.8, "pointe": 0.35},
   "ventre": 44,
   "moustaches": true,
   "cri": {"texte": "Couic", "type": "couic", "hauteur": 1.2}

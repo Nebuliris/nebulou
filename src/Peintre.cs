@@ -76,7 +76,7 @@ public class Peintre : IDisposable
             double h1 = f.G == Genre.Ellipse ? f.Y1 - f.R2 : Math.Min(f.Y1 - f.R1, f.Y2 - f.R2), h2 = f.G == Genre.Ellipse ? f.Y1 + f.R2 : Math.Max(f.Y1 + f.R1, f.Y2 + f.R2);
             using (var b = new LinearGradientBrush(new PointF(0, (float)h1 - 1), new PointF(0, (float)h2 + 1), c, c))
             {
-                b.InterpolationColors = new ColorBlend { Colors = new[] { C(Teinte.Mel(f.C, 0xFFFFFF, 0.17), 1), c, C(Teinte.Mel(f.C, 0, 0.14), 1) }, Positions = new[] { 0f, 0.5f, 1f } };
+                b.InterpolationColors = new ColorBlend { Colors = new[] { C(Teinte.Mel(f.C, 0xFFFFFF, 0.1), 1), c, c }, Positions = new[] { 0f, 0.55f, 1f } };
                 g.FillPath(b, chemin);
             }
             return;

@@ -7,11 +7,11 @@
   "auteur": "Chat Curseur",
   "espece": "quadrupede",
   "couleurs": {"pelage": "#80522F", "clair": "#DDB98F", "interieur": "#C08A62", "yeux": "#1E1310", "nez": "#1E1412"},
-  "corps": {"longueur": 38, "croupe": 20, "poitrail": 19, "pattes": 15, "epaisseur": 8, "ecart": 11},
-  "tete": {"rayon": 23, "largeur": 1.12, "avant": 11, "haut": 19},
-  "museau": {"taille": 10, "saillie": 6, "elevation": -20, "largeur": 1.2, "nez": 4.2},
-  "yeux": {"taille": 4.2, "ecart": 25, "hauteur": 9, "cercle": false},
+  "corps": {"longueur": 31.9, "croupe": 20.8, "poitrail": 19, "pattes": 10.2, "epaisseur": 8.8, "ecart": 10.4},
+  "tete": {"rayon": 27.1, "largeur": 1.12, "avant": 9.3, "haut": 15.2},
+  "museau": {"taille": 9.6, "saillie": 3.5, "elevation": -25, "largeur": 1.2, "nez": 3.6},
+  "yeux": {"taille": 5.4, "ecart": 28, "hauteur": 0, "cercle": false},
   "oreilles": {"forme": "rondes", "taille": 7.8, "longueur": 5, "elevation": 44, "ouverture": 0.6},
-  "queue": {"forme": "courte", "longueur": 6, "epaisseur": 6},
+  "queue": {"forme": "courte", "longueur": 5.3, "epaisseur": 6.9},
   "cri": {"texte": "Grrou", "type": "grr", "hauteur": 0.75}
 }

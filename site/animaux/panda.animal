@@ -18,12 +18,12 @@
     "yeux": "#FFFFFF",
     "nez": "#1E1E22"
   },
-  "corps": {"longueur": 36, "croupe": 20, "poitrail": 18.5, "pattes": 14, "epaisseur": 8, "ecart": 11},
-  "tete": {"rayon": 24, "largeur": 1.16, "avant": 10, "haut": 19},
-  "museau": {"taille": 8.6, "saillie": 3.5, "elevation": -22, "largeur": 1.2, "nez": 3.6},
-  "yeux": {"taille": 4.8, "ecart": 26, "hauteur": 3, "fondSombre": true, "pupille": 0.62},
+  "corps": {"longueur": 30.2, "croupe": 20.8, "poitrail": 18.5, "pattes": 9.5, "epaisseur": 8.8, "ecart": 10.4},
+  "tete": {"rayon": 28.3, "largeur": 1.16, "avant": 8.5, "haut": 15.2},
+  "museau": {"taille": 8, "saillie": 1.5, "elevation": -27, "largeur": 1.2, "nez": 3},
+  "yeux": {"taille": 5.6, "ecart": 29, "hauteur": -2, "fondSombre": true, "pupille": 0.8},
   "oreilles": {"forme": "rondes", "taille": 8.4, "longueur": 5, "elevation": 45, "ouverture": 0.65},
-  "queue": {"forme": "courte", "longueur": 6, "epaisseur": 6.5},
+  "queue": {"forme": "courte", "longueur": 5.3, "epaisseur": 7.5},
   "motifs": [{"zone": "tete", "type": "tache", "azimut": 28, "elevation": 1, "rayon": 20}],
   "cri": {"texte": "Hmmf", "type": "grr", "hauteur": 1.35}
 }

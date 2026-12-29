@@ -38,8 +38,8 @@ static class Tests
         // Fichiers abîmés : un message, jamais un plantage
         string bon = Bib.Ressource("renard.animal"); Verifier("fichier correct accepté", Refus(bon) == null);
         Verifier("vide", Refus("") != null); Verifier("tronqué", Refus(bon.Substring(0, bon.Length / 2)) != null); Verifier("autre JSON", Refus("{\"a\":1}") != null); Verifier("liste", Refus("[1,2]") != null);
-        Verifier("couleur fausse", (Refus(bon.Replace("#E2642B", "rouge")) ?? "").Contains("couleurs.pelage")); Verifier("nombre géant", (Refus(bon.Replace("\"longueur\": 42", "\"longueur\": 1e300")) ?? "").Contains("corps.longueur"));
-        Verifier("texte à la place d'un nombre", Refus(bon.Replace("\"longueur\": 42", "\"longueur\": \"42\"")) != null); Verifier("id dangereux", Refus(bon.Replace("\"id\": \"renard\"", "\"id\": \"../../x\"")) != null);
+        Verifier("couleur fausse", (Refus(bon.Replace("#E2642B", "rouge")) ?? "").Contains("couleurs.pelage")); Verifier("nombre géant", (Refus(bon.Replace("\"longueur\": 35.3", "\"longueur\": 1e300")) ?? "").Contains("corps.longueur"));
+        Verifier("texte à la place d'un nombre", Refus(bon.Replace("\"longueur\": 35.3", "\"longueur\": \"42\"")) != null); Verifier("id dangereux", Refus(bon.Replace("\"id\": \"renard\"", "\"id\": \"../../x\"")) != null);
         Verifier("version future", (Refus(bon.Replace("\"version\": 1", "\"version\": 2")) ?? "").Contains("récente"));
         var alea = new Random(7); int autres = 0;
         for (int k = 0; k < 4000; k++)
@@ -147,9 +147,9 @@ static class Tests
         var pose = new double[Canal.N]; Bib.Echantillonner(Bib.Trouver("assis"), 0, a, pose, false); rig.Construire(a, pose, 90, new OptionsRig { Temps = 1 });
         for (int i = 0; i < tailles.Length; i++) using (var b = new Bitmap(tailles[i], tailles[i], PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b)) using (var p = new Peintre()) using (var m = new MemoryStream())
         {
-            float n = tailles[i], e = n / 72f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            float n = tailles[i], e = n / 80f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
             using (var f = new SolidBrush(Color.FromArgb(0xF2, 0x67, 0x4A))) using (var c = new System.Drawing.Drawing2D.GraphicsPath()) { c.AddEllipse(0, 0, n, n); g.FillPath(f, c); g.SetClip(c); }
-            g.TranslateTransform(n / 2, n * 1.36f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 0, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
+            g.TranslateTransform(n / 2, n * 1.17f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 0, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
         }
         using (var w = new BinaryWriter(File.Create(chemin)))
         {

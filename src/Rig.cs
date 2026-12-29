@@ -106,6 +106,7 @@ public class Rig
         double Rb = (R + Q) * 0.5 * (ar ? 1.25 : 1.4);
 
         // Torse : deux sphères, croupe et poitrail
+        double La = Math.Min(L, 38); // assis, un animal long se tasse
         double ruF, ruZ, chF, chZ;
         if (ar)
         {
@@ -114,12 +115,12 @@ public class Rig
         }
         else
         {
-            ruF = Mix(-L / 2, -L * 0.3, -L * 0.45, -3, -3); chF = Mix(L / 2, -L * 0.3 + L * 0.42, L * 0.45, 3, 2);
-            ruZ = Mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = Mix(H + Q * 0.98, R * 0.95 + L * 0.66, Q * 0.92, Rb, H + R + L * 0.95);
+            ruF = Mix(-L / 2, -La * 0.3, -L * 0.45, -3, -3); chF = Mix(L / 2, La * 0.12, L * 0.45, 3, 2);
+            ruZ = Mix(H + R * 0.92, R * 0.95, R * 0.92, Rb, H + R + 2); chZ = Mix(H + Q * 0.98, R * 0.95 + La * 0.54, Q * 0.92, Rb, H + R + L * 0.95);
         }
         double haut = P[Canal.Haut], av = P[Canal.Avant];
         ruF += av; chF += av; ruZ += haut + P[Canal.CroupeZ] * H; chZ += haut + P[Canal.PoitrailZ] * H;
-        double gonfle = 1 + P[Canal.Souffle] * 0.018, rR = Lerp(R, Rb, bo) * gonfle, rQ = Lerp(Q, Rb, bo) * gonfle;
+        double gonfle = 1 + P[Canal.Souffle] * 0.018, rR = Lerp(R * (ar ? 1 : 1 + 0.12 * as_), Rb, bo) * gonfle, rQ = Lerp(Q, Rb, bo) * gonfle;
 
         tr = A.TRayon;
         double hF = Mix(chF - av + A.TAvant, chF - av + A.TAvant * 0.55, chF - av + A.TAvant * 0.9, Rb * 0.42, chF - av + A.TAvant * 0.4) + av + P[Canal.TeteF];
@@ -143,7 +144,7 @@ public class Rig
         double aF = chF - ruF, aZ = chZ - ruZ, an0 = Math.Max(1e-6, Math.Sqrt(aF * aF + aZ * aZ)); aF /= an0; aZ /= an0;
         if (A.Ventre != 0)
         {
-            V3 d = Dir(aZ * 0.9 + aF * 0.45, 0, -aF * 0.9 + aZ * 0.05); double n2 = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.D * d.D);
+            V3 d = Dir(aZ * 0.9 + aF * 0.45, 0, -aF * (0.9 - 0.6 * as_) + aZ * 0.05); double n2 = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.D * d.D);
             Pastille(torse, ch.X, ch.Y, rQ, new V3(d.X / n2, d.Y / n2, d.D / n2), A.Ventre * RAD, A.Clair);
         }
         foreach (var m in A.Motifs)
@@ -182,7 +183,7 @@ public class Rig
         foreach (var g in groupes) Formes.AddRange(g.F);
 
         double rO = (ar ? A.Envergure * 0.72 : L * 0.42 + R * 0.75) * Lerp(1, 0.8, Math.Max(as_, bo)), alt = Math.Max(0, haut) / 60;
-        double aO = 0.2 * (1 - pe) * Math.Max(0, 1 - alt);
+        double aO = 0.13 * (1 - pe) * Math.Max(0, 1 - alt);
         Ombre = aO > 0.005 ? new Forme { G = Genre.Ellipse, X1 = cF * Math.Cos(yaw) * 0.6, Y1 = (ar ? 2 : 1) + cF * Math.Sin(yaw) * SP * 0.6,
             R1 = rO * (0.8 + 0.2 * Math.Abs(Math.Cos(yaw))) * (1 - alt * 0.5), R2 = rO * 0.3 * (1 - alt * 0.5), Alpha = aO } : null;
         Prise = griffeZ * CP;
@@ -243,19 +244,19 @@ public class Rig
             pF += F * portee; pZ += Z * portee + haut * (1 - pe);
             V3 e = Pt(avant ? chF : ruF, s * ec * (avant ? 0.9 : 1), avant ? chZ - Q * 0.3 : ruZ - R * 0.2), p = Pt(pF, pL, pZ);
             double coup = i == 0 ? P[Canal.CoupG] : i == 1 ? P[Canal.CoupD] : 0;
-            var g = NouveauGroupe(e.D + (avant ? as_ * 9 + co * 6 : as_ * 5) + bo * 4 + coup * 60 + (avant ? pe * -30 : 0));
+            var g = NouveauGroupe(e.D + (avant ? as_ * 9 + co * 6 : as_ * 5) + bo * 4 + (avant ? pe * -30 : 0));
             p = Frappe(s, e, p, coup, 50);
             double ombre = o.Relief ? Borne((c0p - e.D + 1) / (ec * 2.4), 0, 1) * 0.24 * (1 - bo) : 0;
             int cm = Teinte.Mel(kMembres, 0, ombre), cp = Teinte.Mel(kPattes, 0, ombre);
-            double r1 = avant ? ep * 1.2 : Lerp(ep * 1.55, R * 0.62, Math.Max(as_, co));
+            double r1 = avant ? ep * 1.15 : Lerp(ep * 1.5, R * 0.7, Math.Max(as_, co));
             Capsule(g, e, r1, p, ep, cm, true, false);
-            V3 v = Dir(1, 0, 0); double a2 = (1 - coup) * (1 - pe) * ep * 0.75;
+            V3 v = Dir(1, 0, 0); double a2 = (1 - coup) * (1 - pe) * ep * 0.5;
             if (A.Pattes >= 0)
             {
                 double h = A.Chaussette;
                 Capsule(g, new V3(p.X - (p.X - e.X) * h, p.Y - (p.Y - e.Y) * h, 0), Lerp(ep, r1, h * 0.6), p, ep, cp, false, false);
             }
-            Capsule(g, p, ep, new V3(p.X + v.X * a2, p.Y + v.Y * a2 * 0.8, 0), ep * 0.94, cp, true, false);
+            Capsule(g, p, ep * 1.06, new V3(p.X + v.X * a2, p.Y + v.Y * a2 * 0.8, 0), ep * 1.02, cp, true, false);
         }
     }
 
@@ -312,7 +313,12 @@ public class Rig
         {
             me = M.Elevation; dm = Sph(0, me); mr = M.Taille; double k = tr - M.Taille + M.Saillie;
             mx = hx + dm.X * k * 0.99; my = hy + dm.Y * k * 0.99;
-            if (dm.D <= 0.05) Ellipse(g, mx, my, mr * (1 + (M.Largeur - 1) * Math.Max(0, dm.D)), mr, incl, kMuseau, true);
+            if (dm.D <= 0.05) DessinerMuseau(g, mx, my, dm.D, incl, kMuseau);
+        }
+        for (int s = 1; s >= -1; s -= 2) // les joues élargissent le bas du visage
+        {
+            V3 q = Sur(Sph(s * 42, -24), tr * 0.42);
+            Ellipse(g, q.X, q.Y, tr * 0.68, tr * 0.62, incl, kTete, true);
         }
         Ellipse(g, hx, hy, tr * larg, tr, incl, kTete, true, true);
 
@@ -328,10 +334,16 @@ public class Rig
             else for (int s = m.Azimut != 0 ? -1 : 1; s <= 1; s += 2)
             {
                 V3 d = Sph(s * m.Azimut, m.Elevation), e = Etire(d); double k = tr * Math.Cos(m.Rayon * RAD);
+                if (m.Azimut != 0 && d.D < 0.3) continue; // pas de liseré au bord de la tête
                 Pastille(g, hx + (e.X - d.X) * k, hy + (e.Y - d.Y) * k, tr, d, m.Rayon * RAD, c);
             }
         }
-        if (M != null && dm.D > 0.05) Ellipse(g, mx, my, mr * (1 + (M.Largeur - 1) * Math.Max(0, dm.D)), mr, incl, kMuseau, true);
+        for (int s = -1; s <= 1; s += 2) // joues roses
+        {
+            V3 d = Sph(s * (A.YEcart + 17), A.YHauteur - 21); if (d.D <= 0.1) continue;
+            V3 q = Sur(d, tr * 0.97); Ellipse(g, q.X, q.Y, tr * 0.19 * Math.Min(1, d.D * 1.3), tr * 0.115, incl, 0xF47C86, false, false, Teinte.Lum(kTete) < 80 ? 0.3 : 0.42);
+        }
+        if (M != null && dm.D > 0.05) DessinerMuseau(g, mx, my, dm.D, incl, kMuseau);
 
         Yeux(g, av0, incl, kYeux, A.YSombre ? 0xF2F2F5 : kTrait);
 
@@ -340,8 +352,8 @@ public class Rig
         if (nd.D > 0.02)
         {
             double nx = mx + nd.X * mr, ny = my + nd.Y * mr, kx = Math.Max(0.35, Math.Sqrt(Math.Max(0, 1 - nd.X * nd.X)));
-            double bx = mx + bd.X * mr * 0.96, by = my + bd.Y * mr * 0.96, w = (M != null ? mr * 0.5 : 5) * Math.Max(0.3, Math.Sqrt(Math.Max(0, 1 - bd.X * bd.X)));
-            int ligne = M != null && Teinte.Lum(kMuseau) < 90 ? 0xB9B9C6 : 0x4A3A38;
+            double bx = mx + bd.X * mr * 0.96, by = my + bd.Y * mr * 0.96, w = (M != null ? mr * 0.42 : 4) * Math.Max(0.3, Math.Sqrt(Math.Max(0, 1 - bd.X * bd.X)));
+            int ligne = M != null && Teinte.Lum(kMuseau) < 90 ? 0x958B92 : 0x4A3A38;
             if (bou > 0.05)
             {
                 double h = mr * 0.62 * bou * (M != null ? 1 : 0.5); V3 q = Loc(bx, by, 0, h * 0.35), l = Loc(bx, by, 0, h * 0.75);
@@ -352,12 +364,17 @@ public class Rig
                 for (int s = -1; s <= 1; s += 2)
                 {
                     var l = new double[12];
-                    for (int i = 0; i <= 5; i++) { double u = i / 5.0; V3 q = Loc(bx, by, s * u * w, Math.Sin(Math.PI * u) * 2.6 + (M != null ? 0 : -u * 1.5)); l[i * 2] = q.X; l[i * 2 + 1] = q.Y; }
-                    Trait(g, l, 1.4, ligne);
+                    for (int i = 0; i <= 5; i++) { double u = i / 5.0; V3 q = Loc(bx, by, s * u * w, Math.Sin(Math.PI * u) * 1.9 - u * 0.6); l[i * 2] = q.X; l[i * 2 + 1] = q.Y; }
+                    Trait(g, l, 1.3, ligne);
                 }
                 if (M != null && M.Nez > 0) Trait(g, new[] { nx, ny, bx, by }, 1.3, ligne);
             }
-            if (M != null && M.Nez > 0) Ellipse(g, nx, ny, M.Nez * 1.3 * kx, M.Nez * 0.95, incl, A.Nez);
+            if (M != null && M.Nez > 0) // petit triangle arrondi
+            {
+                double n = M.Nez;
+                Capsule(g, Loc(nx, ny, -n * 0.62 * kx, -n * 0.2), n * 0.52, Loc(nx, ny, n * 0.62 * kx, -n * 0.2), n * 0.52, A.Nez, false, false);
+                Capsule(g, Loc(nx, ny, 0, -n * 0.1), n * 0.7, Loc(nx, ny, 0, n * 0.45), n * 0.36, A.Nez, false, false);
+            }
         }
         if (A.Crochets > 0) for (int s = -1; s <= 1; s += 2)
         {
@@ -368,13 +385,20 @@ public class Rig
         {
             V3 d = Sph(s * 38, (me != 0 ? me : -12) + 2); if (d.D < 0.02) continue;
             V3 q = Sur(d, tr * 0.95), c = Td(0.25, s, 0);
-            for (int i = -1; i <= 1; i++)
+            for (int i = 0; i <= 1; i++)
             {
-                V3 v = Td(0.1, s, -i * 0.2);
-                Trait(g, new[] { q.X, q.Y + i * 2.6, q.X + v.X * 17 + c.X * 2, q.Y + i * 2.6 + v.Y * 17 }, 1, Teinte.Lum(kTete) < 80 ? 0xA9A9B8 : 0x6B5D58, 0.9);
+                V3 v = Td(0.1, s, 0.12 - i * 0.26); double y0 = q.Y + i * 3.4 - 1;
+                Trait(g, new[] { q.X, y0, q.X + v.X * 7 + c.X, y0 + v.Y * 7 - 0.4, q.X + v.X * 13 + c.X * 2, y0 + v.Y * 13 + 0.6 }, 0.8, Teinte.Lum(kTete) < 80 ? 0xA9A9B8 : 0x6B5D58, 0.55);
             }
         }
         g.AddRange(devant);
+    }
+
+    // Deux petites bosses côte à côte
+    void DessinerMuseau(List<Forme> g, double x, double y, double prof, double incl, int c)
+    {
+        double r = A.Museau.Taille, rx = r * (1 + (A.Museau.Largeur - 1) * Math.Max(0, prof)), e = rx * 0.4 * Math.Max(0, prof);
+        for (int s = -1; s <= 1; s += 2) Ellipse(g, x + s * e * cInc, y + s * e * sInc, rx - e, r * 0.86, incl, c, true);
     }
 
     void Oreille(int s, List<Forme> derriere, List<Forme> devant, double incl, int kOreilles)
@@ -386,9 +410,9 @@ public class Rig
         double dx = dU.X / nU, dy = dU.Y / nU, l = O.Longueur, r = O.Taille, ouv = f.D;
         if (O.Forme == "pointues")
         {
-            Capsule(liste, bas, r, new V3(bas.X + dx * l, bas.Y + dy * l, 0), 1.6, kOreilles, true, false);
+            Capsule(liste, bas, r, new V3(bas.X + dx * l, bas.Y + dy * l, 0), r * 0.27, kOreilles, true, false);
             if (ouv > 0.1) Capsule(liste, new V3(bas.X + dx * l * 0.12 + f.X * r * 0.4, bas.Y + dy * l * 0.12 + f.Y * r * 0.4, 0), r * 0.56 * Math.Min(1, ouv * 1.4),
-                new V3(bas.X + dx * l * 0.74 + f.X * r * 0.2, bas.Y + dy * l * 0.74 + f.Y * r * 0.2, 0), 0.9, A.Interieur, false, false);
+                new V3(bas.X + dx * l * 0.74 + f.X * r * 0.2, bas.Y + dy * l * 0.74 + f.Y * r * 0.2, 0), r * 0.16, A.Interieur, false, false);
         }
         else if (O.Forme == "rondes")
         {
@@ -412,8 +436,8 @@ public class Rig
         else // tombantes
         {
             V3 g = Td(-Math.Sin(ar * RAD) * 0.6, s * O.Ouverture, -Math.Cos(ar * RAD)), v = Td(0, s, 0);
-            var m1 = new V3(bas.X + v.X * r * 0.5, bas.Y + v.Y * r * 0.5, 0);
-            Capsule(b.D > -0.45 ? devant : derriere, m1, r * 0.78, new V3(m1.X + g.X * l, m1.Y + g.Y * l, 0), r, kOreilles, true, false);
+            var m1 = new V3(bas.X + v.X * r * 0.25, bas.Y + v.Y * r * 0.25, 0);
+            Capsule(b.D > 0.1 ? devant : derriere, m1, r * 0.7, new V3(m1.X + g.X * l, m1.Y + g.Y * l, 0), r, kOreilles, true, false);
         }
     }
 
@@ -424,12 +448,13 @@ public class Rig
         for (int s = 1; s >= -1; s -= 2)
         {
             V3 d = Sph(s * A.YEcart, A.YHauteur);
-            if (d.D <= 0.05) continue;
+            if (d.D <= 0.27) continue;
             V3 q = Sur(d, tr * 0.95); double r = A.YTaille, ky = Math.Min(1, d.D * 3), kx = Math.Sqrt(Math.Max(0, 1 - d.X * d.X)) * ky;
             if (P[Canal.Etourdi] > 0.5)
             {
-                double w = r * 0.72 * kx, h = r * 0.72; V3 a = Loc(q.X, q.Y, -w, -h), b = Loc(q.X, q.Y, w, h), c = Loc(q.X, q.Y, w, -h), e = Loc(q.X, q.Y, -w, h);
-                Trait(g, new[] { a.X, a.Y, b.X, b.Y }, 2.6, trace); Trait(g, new[] { c.X, c.Y, e.X, e.Y }, 2.6, trace);
+                double w = r * 0.75 * kx * s, h = r * 0.62; // yeux plissés : > <
+                V3 a = Loc(q.X, q.Y, w, -h), b = Loc(q.X, q.Y, -w * 0.8, 0), c = Loc(q.X, q.Y, w, h);
+                Trait(g, new[] { a.X, a.Y, b.X, b.Y, c.X, c.Y }, 2.4, trace);
             }
             else if (ouvert < 0.22)
             {
@@ -440,10 +465,11 @@ public class Rig
             else
             {
                 double rx = r * kx, ry = r * 1.12 * ky * ouvert, pr = A.YCercle ? A.YPupille : 1;
-                if (A.YCercle) Ellipse(g, q.X, q.Y, rx, ry, incl, kYeux);
+                if (A.YCercle) { Ellipse(g, q.X, q.Y, rx, ry, incl, 0x1D1A20); Ellipse(g, q.X, q.Y, rx * 0.86, ry * 0.88, incl, kYeux); }
                 double px = q.X + gx * rx * (1 - pr) * 0.8, py = q.Y + gy * ry * (1 - pr) * 0.8;
                 Ellipse(g, px, py, rx * pr * A.YFente, ry * Math.Min(1, pr * 1.12), incl, 0x17171B);
-                Ellipse(g, px + rx * 0.24, py - ry * 0.34, rx * 0.26, ry * 0.26, 0, 0xFFFFFF);
+                Ellipse(g, px - rx * 0.26, py - ry * 0.36, rx * 0.31, ry * 0.3, 0, 0xFFFFFF);
+                Ellipse(g, px + rx * 0.3, py + ry * 0.36, rx * 0.15, ry * 0.15, 0, 0xFFFFFF);
             }
         }
         foreach (var x in A.YAutres) for (int s = -1; s <= 1; s += 2)
@@ -452,7 +478,7 @@ public class Rig
             V3 q = Sur(d, tr * 0.96); double r = x[2], k = Math.Min(1, d.D * 1.6);
             Ellipse(g, q.X, q.Y, r * k, r, incl, A.YCercle ? kYeux : 0x17171B);
             Ellipse(g, q.X, q.Y, r * 0.62 * k, r * 0.62, incl, 0x17171B);
-            if (r > 2) Ellipse(g, q.X + r * 0.25, q.Y - r * 0.3, r * 0.25, r * 0.25, 0, 0xFFFFFF);
+            if (r > 2) Ellipse(g, q.X - r * 0.25, q.Y - r * 0.3, r * 0.25, r * 0.25, 0, 0xFFFFFF);
         }
     }
 
