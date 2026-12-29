@@ -80,6 +80,8 @@ node tests/parite.mjs parite.log
 
 ## Licences
 
+Nébulou est sous licence MIT : voir [`LICENSE`](LICENSE). Vous pouvez le réutiliser et le modifier, en gardant la mention « Copyright (c) 2026 Nebuliris ».
+
 La version Linux contient [QuickJS](https://bellard.org/quickjs/), sous licence MIT : voir [`src/linux/LICENCE-QuickJS.txt`](src/linux/LICENCE-QuickJS.txt).
 
 Le site utilise Figtree, sous licence SIL Open Font : voir [`site/polices/LICENCE-Figtree.txt`](site/polices/LICENCE-Figtree.txt).
