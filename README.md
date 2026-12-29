@@ -1,12 +1,35 @@
+<div align="center">
+
+<img src="site/logo.svg" width="88" alt="">
+
 # Nébulou
 
 **Nébulou, votre animal qui vous suit partout**
 
-Site et démo : [nebulou.nebuliris.fr](https://nebulou.nebuliris.fr)
+[Télécharger](https://github.com/Nebuliris/nebulou/releases/latest) · [Essayer dans le navigateur](https://nebulou.nebuliris.fr/demo.html) · [Site](https://nebulou.nebuliris.fr) · [Aide](https://nebulou.nebuliris.fr/aide.html)
 
-Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit à vos gestes. L'application est gratuite, sans compte et sans connexion à Internet. Un site en français permet de la découvrir et de jouer avec les animaux dans le navigateur.
+<img src="docs/images/demo.gif" width="640" alt="Un chat roux court derrière le pointeur, donne des coups de patte et roule en boule">
 
-Le projet s'appelait Chat Curseur jusqu'à la version 2.2. Nébulou reprend ses réglages au premier lancement.
+</div>
+
+Un petit animal animé suit votre souris sous Windows, Mac et Linux, et réagit à vos gestes.
+
+- **Gratuit** : les 16 animaux sont inclus, sans compte ni publicité.
+- **Hors ligne** : l'application ne se connecte jamais à Internet.
+- **Réglable** : pelage, yeux, contour, taille, et chaque réaction peut être désactivée.
+- **Ouvert** : vous pouvez [créer votre propre animal](docs/FORMAT.md) avec un simple fichier texte.
+
+## Les animaux
+
+![Les 16 animaux : quatre chats, trois chiens, deux araignées, un lapin, une souris, un hamster, un renard, un tigre, un ours et un panda](docs/images/animaux.png)
+
+## Leurs réactions
+
+![Huit réactions : courir, taper, s'accrocher, rouler, aimer les caresses, voir des étoiles, répondre au volume et dormir](docs/images/reactions.png)
+
+## L'application
+
+![La fenêtre de Nébulou sous Windows : le choix de l'animal à gauche, l'aperçu au centre et les réglages à droite](docs/images/application.png)
 
 ## Télécharger
 
@@ -15,23 +38,34 @@ Les fichiers sont dans la [dernière version publiée](https://github.com/Nebuli
 | Système | Fichier | Remarque |
 | --- | --- | --- |
 | Windows 10 et 11 | `Nebulou.exe` | rien à installer |
-| Mac, macOS 11 ou plus récent | `Nebulou-mac.zip` | Intel et Apple Silicon ; au premier lancement : Réglages Système, Confidentialité et sécurité, Ouvrir quand même |
+| Mac, macOS 11 ou plus récent | `Nebulou-mac.zip` | Intel et Apple Silicon |
 | Ubuntu 22.04, Debian 12 et plus récents | `Nebulou-linux-x64.deb` | session X11 |
 | Autres Linux 64 bits | `Nebulou-linux-x64.tar.gz` | session X11, GTK 3 |
 
-Sous Wayland, Linux cache la position de la souris : l'animal ne la suit qu'au-dessus de certains logiciels. Le repère de clic, le choix du raccourci et l'absence dans les captures d'écran n'existent que sous Windows.
+L'application n'est pas signée, le système demande donc une confirmation au premier lancement :
+
+- **Windows** : « Informations complémentaires », puis « Exécuter quand même ».
+- **Mac** : fermez le message, puis Réglages Système, Confidentialité et sécurité, « Ouvrir quand même ».
+
+> [!NOTE]
+> Sous Wayland, Linux cache la position de la souris : l'animal ne la suit qu'au-dessus de certains logiciels. Une session X11 règle le problème.
+> Le repère de clic, le choix du raccourci et l'absence dans les captures d'écran n'existent que sous Windows.
 
 ## Utiliser l'application sous Windows
-
-Double-cliquez sur [`site/telechargement/Nebulou.exe`](site/telechargement/Nebulou.exe). Il n'y a rien à installer. L'application n'est pas signée : au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
 
 - `Ctrl + Alt + C` met l'animal en pause ou le ramène. Le raccourci se change dans les réglages.
 - Fermer la fenêtre laisse l'animal actif. L'icône près de l'horloge permet de la rouvrir ou de quitter.
 - Pour ajouter un animal, déposez son fichier `.animal` sur la fenêtre.
 
-## Voir le site
+Le projet s'appelait Chat Curseur jusqu'à la version 2.2. Nébulou reprend ses réglages au premier lancement.
 
-Ouvrez [`site/index.html`](site/index.html) dans un navigateur. Le site est entièrement statique : pour le mettre en ligne, envoyez le contenu du dossier `site/` chez n'importe quel hébergeur.
+## Le site
+
+[![La démo du site, avec un panda](docs/images/demo-site.png)](https://nebulou.nebuliris.fr/demo.html)
+
+[nebulou.nebuliris.fr](https://nebulou.nebuliris.fr) présente l'application et permet de jouer avec les animaux, à la souris ou au doigt. Il n'a ni cookie ni outil de suivi.
+
+Il est entièrement statique : ouvrez [`site/index.html`](site/index.html) dans un navigateur, ou envoyez le contenu du dossier `site/` chez n'importe quel hébergeur. [`serveur/docker-compose.yml`](serveur/docker-compose.yml) montre comment le servir avec Docker.
 
 ## Construire
 
@@ -73,12 +107,16 @@ node tests/parite.mjs parite.log
 | Dossier | Contenu |
 | --- | --- |
 | `animaux/`, `animations.json` | les données communes à l'application et au site |
-| `docs/FORMAT.md` | le format des animaux |
+| `docs/` | le format des animaux et les images de cette page |
 | `src/` | l'application Windows, en C# |
 | `src/mac/`, `src/linux/` | les versions Mac (Objective-C) et Linux (C) |
 | `src/commun/` | ce que Mac et Linux partagent |
-| `site/` | le site, prêt à mettre en ligne |
+| `site/`, `serveur/` | le site, prêt à mettre en ligne, et son fichier Docker |
 | `outils/`, `tests/` | la construction du site et les tests |
+
+## Auteurs
+
+Fait par [Nebuliris](https://nebuliris.fr), avec [Claude](https://claude.com/claude-code) d'Anthropic comme co-auteur.
 
 ## Licences
 
