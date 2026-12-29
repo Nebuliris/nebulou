@@ -16,7 +16,7 @@ public enum Genre { Capsule, Ellipse, Trait, Poly, Texte }
 // Une forme à peindre. Capsule : cercles (X1,Y1,R1) et (X2,Y2,R2). Ellipse : centre (X1,Y1), rayons R1 et R2.
 public class Forme
 {
-    public Genre G; public double X1, Y1, R1, X2, Y2, R2, Angle, Largeur, Alpha = 1; public int C;
+    public Genre G; public double X1, Y1, R1, X2, Y2, R2, Angle, Largeur, Alpha = 1, Haut, Bas; public int C;
     public bool Ext, Relief, Ferme; public double[] Pts; public string S;
 }
 
@@ -145,8 +145,23 @@ public class Rig
 
         V3 ru = Pt(ruF, ha, ruZ), ch = Pt(chF, epl, chZ), hd = Pt(hF, epl * 0.6, hZ);
         var torse = NouveauGroupe((ru.D + ch.D) / 2);
-        Capsule(torse, ru, rR, ch, rQ, kPelage, true, true);
         double aF = chF - ruF, aZ = chZ - ruZ, an0 = Math.Max(1e-6, Math.Sqrt(aF * aF + aZ * aZ)); aF /= an0; aZ /= an0;
+        // Cou : une articulation entre les épaules et la tête. Dessiné derrière elles, il comble seulement le creux.
+        if (!ar)
+        {
+            double rn = Math.Min(Q, tr) * 0.76; V3 bas = Pt(chF - Q * 0.1, epl, chZ + Q * 0.2), mi = Pt(Lerp(chF, hF, 0.42) - 1.5, epl * 0.8, Lerp(chZ, hZ, 0.5));
+            var cou = NouveauGroupe(Math.Min(ru.D + ch.D, 2 * hd.D) / 2 - 1);
+            Capsule(cou, bas, rQ * 0.86, mi, rn, kPelage, true, false); Capsule(cou, mi, rn, hd, rn, kPelage, true, false);
+        }
+        // Colonne en plusieurs vertèbres : dos > 0 l'arrondit, dos < 0 la creuse
+        double dos = ar ? 0 : P[Canal.Dos] * Math.Min(1.2, L / 34), h0 = 1e9, h1 = -1e9; int nv = ar ? 1 : 6; var ve = new V3[nv + 1]; ve[0] = ru; ve[nv] = ch;
+        for (int i = 1; i < nv; i++) { double u = (double)i / nv, b = 4 * u * (1 - u) * dos; ve[i] = Pt(Lerp(ruF, chF, u) - aZ * b, Lerp(ha, epl, u), Lerp(ruZ, chZ, u) + aF * b); }
+        for (int i = 0; i <= nv; i++) { double r = Lerp(rR, rQ, (double)i / nv); h0 = Math.Min(h0, ve[i].Y - r); h1 = Math.Max(h1, ve[i].Y + r); }
+        for (int i = 0; i < nv; i++)
+        {
+            Capsule(torse, ve[i], Lerp(rR, rQ, (double)i / nv), ve[i + 1], Lerp(rR, rQ, (i + 1.0) / nv), kPelage, true, true);
+            Forme f = torse[torse.Count - 1]; f.Haut = h0; f.Bas = h1; // un seul dégradé pour tout le dos
+        }
         if (A.Ventre != 0)
         {
             V3 d = Dir(aZ * 0.9 + aF * 0.45, 0, -aF * (0.9 - 0.6 * as_) + aZ * 0.05); double n2 = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.D * d.D);
@@ -161,12 +176,12 @@ public class Rig
                 var ligne = new List<double>(22);
                 for (int i = 0; i < m.Nombre; i++)
                 {
-                    double u = m.Nombre > 1 ? 0.02 + 0.96 * i / (m.Nombre - 1) : 0.5, r = Lerp(rR, rQ, u);
+                    double u = m.Nombre > 1 ? 0.02 + 0.96 * i / (m.Nombre - 1) : 0.5, r = Lerp(rR, rQ, u), plie = 4 * u * (1 - u) * dos;
                     ligne.Clear();
                     for (int j = 0; j <= 10; j++)
                     {
                         double an = (j / 5.0 - 1) * m.Angle * RAD, s = Math.Sin(an), k = Math.Cos(an), nf = -aZ * k, nz = aF * k;
-                        if (Dir(nf, s, nz).D > 0.06) { V3 q = Pt(Lerp(ruF, chF, u) + nf * r, Lerp(ha, epl, u) + s * r, Lerp(ruZ, chZ, u) + nz * r); ligne.Add(q.X); ligne.Add(q.Y); }
+                        if (Dir(nf, s, nz).D > 0.06) { V3 q = Pt(Lerp(ruF, chF, u) - aZ * plie + nf * r, Lerp(ha, epl, u) + s * r, Lerp(ruZ, chZ, u) + aF * plie + nz * r); ligne.Add(q.X); ligne.Add(q.Y); }
                         else { if (ligne.Count > 2) Trait(torse, ligne.ToArray(), m.Epaisseur, coul); ligne.Clear(); }
                     }
                     if (ligne.Count > 2) Trait(torse, ligne.ToArray(), m.Epaisseur, coul);
@@ -174,7 +189,7 @@ public class Rig
             }
             else
             {
-                double an = m.Azimut * RAD, k = Math.Cos(an); V3 q = Pt(Lerp(ruF, chF, m.U), Lerp(ha, epl, m.U), Lerp(ruZ, chZ, m.U));
+                double an = m.Azimut * RAD, k = Math.Cos(an), plie = 4 * m.U * (1 - m.U) * dos; V3 q = Pt(Lerp(ruF, chF, m.U) - aZ * plie, Lerp(ha, epl, m.U), Lerp(ruZ, chZ, m.U) + aF * plie);
                 Pastille(torse, q.X, q.Y, Lerp(rR, rQ, m.U), Dir(-aZ * k, Math.Sin(an), aF * k), m.Rayon * RAD, coul);
             }
         }
@@ -227,6 +242,7 @@ public class Rig
         }
     }
 
+    static readonly double[] OuAvant = { 0, 0.5, 1 }, OuArriere = { 0, 0.4, 0.74, 1 }, SensAvant = { 0, 1, 0 }, SensArriere = { 0, -1, 0.75, 0 };
     void PattesQuadrupede(double chF, double chZ, double ruF, double ruZ, double Rb, double griffeZ, double haut, double av, int kMembres, int kPattes)
     {
         double ep = A.Epaisseur, ec = A.Ecart, R = A.Croupe, Q = A.Poitrail, L = A.Longueur, portee = A.HautPattes + ep;
@@ -247,19 +263,34 @@ public class Rig
                 pZ = Mix(ep, ep, ep * 0.9, Rb * 0.28, ep);
             }
             pF += F * portee; pZ += Z * portee + haut * (1 - pe);
-            V3 e = Pt(avant ? chF : ruF, s * ec * (avant ? 0.9 : 1) + (avant ? epl : ha), avant ? chZ - Q * 0.3 : ruZ - R * 0.2), p = Pt(pF, pL, pZ);
+            double eF = avant ? chF : ruF, eL = s * ec * (avant ? 0.9 : 1) + (avant ? epl : ha), eZ = avant ? chZ - Q * 0.3 : ruZ - R * 0.2;
+            V3 e = Pt(eF, eL, eZ), p = Pt(pF, pL, pZ);
             double coup = i == 0 ? P[Canal.CoupG] : i == 1 ? P[Canal.CoupD] : 0;
             var g = NouveauGroupe(e.D + (avant ? as_ * 9 + co * 6 : as_ * 5) + bo * 4 + (avant ? pe * -30 : 0));
             p = Frappe(s, e, p, coup, 50);
             double ombre = o.Relief ? Borne((c0p - e.D + 1) / (ec * 2.4), 0, 1) * 0.24 * (1 - bo) : 0;
             int cm = Teinte.Mel(kMembres, 0, ombre), cp = Teinte.Mel(kPattes, 0, ombre);
             double r1 = avant ? ep * 1.15 : Lerp(ep * 1.5, R * 0.7, Math.Max(as_, co));
-            Capsule(g, e, r1, p, ep, cm, true, false);
-            V3 v = Dir(1, 0, 0); double a2 = (1 - coup) * (1 - pe) * ep * 0.5;
+            // Articulations : coude à l'avant, genou puis talon à l'arrière. Plus le pied est près du corps, plus la patte plie.
+            double repos = A.HautPattes + (avant ? Q * 0.68 : R * 0.72) - ep, gF = pF - eF, gZ = pZ - eZ, gd = Math.Max(1e-6, Math.Sqrt(gF * gF + gZ * gZ));
+            double pli = Borne((1.15 - gd / repos) * repos * 0.75, 0, ep * 1.5) * Math.Min(1, gd / ep) * (1 - bo), nF = gZ / gd * pli, nZ = -gF / gd * pli, sol = (ep * 0.9 + haut) * (1 - pe);
+            double[] ou = avant ? OuAvant : OuArriere, sens = avant ? SensAvant : SensArriere; int n = ou.Length - 1; var os = new V3[n + 1]; os[0] = e; os[n] = p;
+            for (int j = 1; j < n; j++)
+            {
+                double u = ou[j]; V3 q = Pt(eF + gF * u + nF * sens[j], Lerp(eL, pL, u), Math.Max(sol, eZ + gZ * u + nZ * sens[j]));
+                os[j] = new V3(Lerp(q.X, Lerp(e.X, p.X, u), coup), Lerp(q.Y, Lerp(e.Y, p.Y, u) + 3, coup), q.D);
+            }
+            for (int j = 1; j <= n; j++) Capsule(g, os[j - 1], Lerp(r1, ep, ou[j - 1]), os[j], Lerp(r1, ep, ou[j]), cm, true, false);
+            // La patte levée retombe au poignet
+            double flex = Math.Min(1, Z * 1.2) * (1 - pe) * (avant ? 0.95 : 0.75); V3 v = Dir(Math.Cos(flex), 0, -Math.Sin(flex)); double a2 = (1 - coup) * (1 - pe) * ep * 0.5;
             if (A.Pattes >= 0)
             {
                 double h = A.Chaussette;
-                Capsule(g, new V3(p.X - (p.X - e.X) * h, p.Y - (p.Y - e.Y) * h, 0), Lerp(ep, r1, h * 0.6), p, ep, cp, false, false);
+                for (int j = n; j > 0 && 1 - h < ou[j]; j--) // la chaussette suit les articulations
+                {
+                    double u = Math.Max(0, (1 - h - ou[j - 1]) / (ou[j] - ou[j - 1]));
+                    Capsule(g, new V3(Lerp(os[j - 1].X, os[j].X, u), Lerp(os[j - 1].Y, os[j].Y, u), 0), Lerp(r1, ep, Math.Max(1 - h, ou[j - 1])), os[j], Lerp(r1, ep, ou[j]), cp, false, false);
+                }
             }
             Capsule(g, p, ep * 1.06, new V3(p.X + v.X * a2, p.Y + v.Y * a2 * 0.8, 0), ep * 1.02, cp, true, false);
         }
@@ -415,9 +446,16 @@ public class Rig
         double dx = dU.X / nU, dy = dU.Y / nU, l = O.Longueur, r = O.Taille, ouv = f.D;
         if (O.Forme == "pointues")
         {
-            Capsule(liste, bas, r, new V3(bas.X + dx * l, bas.Y + dy * l, 0), r * 0.27, kOreilles, true, false);
-            if (ouv > 0.1) Capsule(liste, new V3(bas.X + dx * l * 0.12 + f.X * r * 0.4, bas.Y + dy * l * 0.12 + f.Y * r * 0.4, 0), r * 0.56 * Math.Min(1, ouv * 1.4),
-                new V3(bas.X + dx * l * 0.74 + f.X * r * 0.2, bas.Y + dy * l * 0.74 + f.Y * r * 0.2, 0), r * 0.16, A.Interieur, false, false);
+            // Deux os : la pointe plie
+            double ap = (ar + P[Canal.OreilleBout]) * RAD; V3 eU = Td(-Math.Sin(ap), s * O.Ouverture, Math.Cos(ap)); double ex = eU.X / nU, ey = eU.Y / nU;
+            var mi = new V3(bas.X + dx * l * 0.5, bas.Y + dy * l * 0.5, 0);
+            Capsule(liste, bas, r, mi, r * 0.635, kOreilles, true, false); Capsule(liste, mi, r * 0.635, new V3(mi.X + ex * l * 0.5, mi.Y + ey * l * 0.5, 0), r * 0.27, kOreilles, true, false);
+            if (ouv > 0.1)
+            {
+                double w = Math.Min(1, ouv * 1.4); var i1 = new V3(mi.X + f.X * r * 0.28, mi.Y + f.Y * r * 0.28, 0);
+                Capsule(liste, new V3(bas.X + dx * l * 0.12 + f.X * r * 0.4, bas.Y + dy * l * 0.12 + f.Y * r * 0.4, 0), r * 0.56 * w, i1, r * 0.32 * w, A.Interieur, false, false);
+                Capsule(liste, i1, r * 0.32 * w, new V3(mi.X + ex * l * 0.24 + f.X * r * 0.2, mi.Y + ey * l * 0.24 + f.Y * r * 0.2, 0), r * 0.16, A.Interieur, false, false);
+            }
         }
         else if (O.Forme == "rondes")
         {
@@ -427,7 +465,7 @@ public class Rig
         }
         else if (O.Forme == "longues")
         {
-            double pa = (ar * 2.2 + 8) * RAD; V3 m1 = new V3(bas.X + dx * l * 0.55, bas.Y + dy * l * 0.55, 0), pli = Td(-Math.Sin(pa), s * (O.Ouverture + 0.18), Math.Cos(pa));
+            double pa = (ar * 2.2 + 8 + P[Canal.OreilleBout]) * RAD; V3 m1 = new V3(bas.X + dx * l * 0.55, bas.Y + dy * l * 0.55, 0), pli = Td(-Math.Sin(pa), s * (O.Ouverture + 0.18), Math.Cos(pa));
             V3 m2 = new V3(m1.X + pli.X * l * 0.45, m1.Y + pli.Y * l * 0.45, 0);
             Capsule(liste, bas, r * 0.85, m1, r, kOreilles, true, false); Capsule(liste, m1, r, m2, r * 0.7, kOreilles, true, false);
             if (ouv > 0.1)
@@ -442,7 +480,9 @@ public class Rig
         {
             V3 g = Td(-Math.Sin(ar * RAD) * 0.6, s * O.Ouverture, -Math.Cos(ar * RAD)), v = Td(0, s, 0);
             var m1 = new V3(bas.X + v.X * r * 0.25, bas.Y + v.Y * r * 0.25, 0);
-            Capsule(b.D > 0.1 ? devant : derriere, m1, r * 0.7, new V3(m1.X + g.X * l, m1.Y + g.Y * l, 0), r, kOreilles, true, false);
+            double ap = (ar - P[Canal.OreilleBout]) * RAD; V3 g2 = Td(-Math.Sin(ap) * 0.6, s * O.Ouverture, -Math.Cos(ap)), mi = new V3(m1.X + g.X * l * 0.5, m1.Y + g.Y * l * 0.5, 0);
+            var l2 = b.D > 0.1 ? devant : derriere;
+            Capsule(l2, m1, r * 0.7, mi, r * 0.85, kOreilles, true, false); Capsule(l2, mi, r * 0.85, new V3(mi.X + g2.X * l * 0.5, mi.Y + g2.Y * l * 0.5, 0), r, kOreilles, true, false);
         }
     }
 

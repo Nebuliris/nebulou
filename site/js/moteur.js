@@ -64,7 +64,7 @@
       this.pose = echantillonner("assis", 0, animal, {}, false);
       this.depart = null; this.fondu = 0; this.fonduDuree = 0.2;
       this.dessus = null; this.dessusT = 0; this.dessusPoids = 0; this.dessusFin = false;
-      this.rouleau = 0; this.balance = 0; this.vitesse = 1; this.elan = 0;
+      this.rouleau = 0; this.balance = 0; this.vitesse = 1; this.elan = 0; this.pointe = 0;
     }
     get duree() { return bib.parId[this.id].duree; }
     get finie() { return !bib.parId[this.id].boucle && this.t >= this.duree; }
@@ -102,6 +102,9 @@
       }
       // Dans un virage, la tête part en premier et la queue traîne derrière
       p.queueBat -= this.elan; p.queueBout -= this.elan * 1.3; p.lacet += this.elan * 0.3;
+      // La pointe des oreilles suit la tête avec un léger retard
+      const penchee = p.oreilles + p.tangage;
+      this.pointe += (penchee - this.pointe) * (1 - exp(-11 * dt)); p.oreilleBout += borne((this.pointe - penchee) * 0.9, -28, 28);
       if (this.depart) {
         this.fondu += dt;
         const k = this.fondu / this.fonduDuree;
@@ -221,12 +224,24 @@
     // Torse
     const ru = pt(ruF, ha, ruZ), ch = pt(chF, epl, chZ), hd = pt(hF, epl * 0.6, hZ), reperes = [ru, ch, hd]; // reperes : pour les tests
     const torse = groupe((ru[2] + ch[2]) / 2);
-    capsule(torse, ru, rR, ch, rQ, K.pelage, true, true);
     {
       let aF = chF - ruF, aZ = chZ - ruZ; const n = max(1e-6, sqrt(aF * aF + aZ * aZ)); aF /= n; aZ /= n;
+      // Cou : une articulation entre les épaules et la tête. Dessiné derrière elles, il comble seulement le creux.
+      if (!araignee) {
+        const rn = min(Q, tr) * 0.76, base = pt(chF - Q * 0.1, epl, chZ + Q * 0.2), mi = pt(lerp(chF, hF, 0.42) - 1.5, epl * 0.8, lerp(chZ, hZ, 0.5));
+        const cou = groupe(min(ru[2] + ch[2], 2 * hd[2]) / 2 - 1);
+        capsule(cou, base, rQ * 0.86, mi, rn, K.pelage, true, false); capsule(cou, mi, rn, hd, rn, K.pelage, true, false);
+      }
+      // Colonne en plusieurs vertèbres : dos > 0 l'arrondit, dos < 0 la creuse
+      const dos = araignee ? 0 : P.dos * min(1.2, L / 34), plie = u => 4 * u * (1 - u) * dos, nv = araignee ? 1 : 6, v = [ru];
+      for (let i = 1; i < nv; i++) { const u = i / nv, b = plie(u); v.push(pt(lerp(ruF, chF, u) - aZ * b, lerp(ha, epl, u), lerp(ruZ, chZ, u) + aF * b)); }
+      v.push(ch);
+      let h0 = 1e9, h1 = -1e9; // un seul dégradé pour tout le dos
+      for (let i = 0; i <= nv; i++) { const r = lerp(rR, rQ, i / nv); h0 = min(h0, v[i][1] - r); h1 = max(h1, v[i][1] + r); }
+      for (let i = 0; i < nv; i++) { capsule(torse, v[i], lerp(rR, rQ, i / nv), v[i + 1], lerp(rR, rQ, (i + 1) / nv), K.pelage, true, true); torse[torse.length - 1].h = [h0, h1]; }
       const surf = (u, ang) => { // point du torse : u de la croupe (0) au poitrail (1), ang autour du dos
         const r = lerp(rR, rQ, u), s = sin(ang), k = cos(ang), nf = -aZ * k, nz = aF * k;
-        const q = pt(lerp(ruF, chF, u) + nf * r, lerp(ha, epl, u) + s * r, lerp(ruZ, chZ, u) + nz * r);
+        const q = pt(lerp(ruF, chF, u) - aZ * plie(u) + nf * r, lerp(ha, epl, u) + s * r, lerp(ruZ, chZ, u) + aF * plie(u) + nz * r);
         return [q[0], q[1], dir(nf, s, nz)[2]];
       };
       if (A.ventre) {
@@ -249,7 +264,7 @@
           }
         } else {
           const u = borne(m.u, 0, 1), an = (m.azimut || 0) * RAD, k = cos(an), r = lerp(rR, rQ, u);
-          const q = pt(lerp(ruF, chF, u), lerp(ha, epl, u), lerp(ruZ, chZ, u));
+          const q = pt(lerp(ruF, chF, u) - aZ * plie(u), lerp(ha, epl, u), lerp(ruZ, chZ, u) + aF * plie(u));
           pastille(torse, q[0], q[1], r, dir(-aZ * k, sin(an), aF * k), m.rayon * RAD, coul);
         }
       }
@@ -317,13 +332,24 @@
         const ombre = o.relief === false ? 0 : borne((c0p - e[2] + 1) / (ec * 2.4), 0, 1) * 0.24 * (1 - bo);
         const cm = mel(K.membres, 0, ombre), cp = mel(K.pattes, 0, ombre);
         const r1 = (avant ? ep * 1.15 : lerp(ep * 1.5, R * 0.7, max(as, co))), r2 = ep;
-        reperes.push(p);
-        capsule(g, e, r1, p, r2, cm, true, false);
-        const q = [p[0] - e[0], p[1] - e[1]], v = dir(1, 0, 0);
+        // Articulations : coude à l'avant, genou puis talon à l'arrière. Plus le pied est près du corps, plus la patte plie.
+        const repos = H + (avant ? Q * 0.68 : R * 0.72) - ep, gF = pF - eF, gZ = pZ2 - eZ, gd = max(1e-6, sqrt(gF * gF + gZ * gZ));
+        const pli = borne((1.15 - gd / repos) * repos * 0.75, 0, ep * 1.5) * min(1, gd / ep) * (1 - bo), nF = gZ / gd * pli, nZ = -gF / gd * pli, sol = (ep * 0.9 + haut) * (1 - pe);
+        const joint = (u, k) => {
+          const j = pt(eF + gF * u + nF * k, lerp(eL, pL, u), max(sol, eZ + gZ * u + nZ * k));
+          return [lerp(j[0], lerp(e[0], p[0], u), coup), lerp(j[1], lerp(e[1], p[1], u) + 3, coup), j[2]];
+        };
+        const os = avant ? [e, joint(0.5, 1), p] : [e, joint(0.4, -1), joint(0.74, 0.75), p], ou = avant ? [0, 0.5, 1] : [0, 0.4, 0.74, 1], n = os.length - 1;
+        for (let j = 1; j <= n; j++) { reperes.push(os[j]); capsule(g, os[j - 1], lerp(r1, r2, ou[j - 1]), os[j], lerp(r1, r2, ou[j]), cm, true, false); }
+        // La patte levée retombe au poignet
+        const flex = min(1, Z * 1.2) * (1 - pe) * (avant ? 0.95 : 0.75), v = dir(cos(flex), 0, -sin(flex));
         const av2 = (1 - coup) * (1 - pe) * ep * 0.5, bout = [p[0] + v[0] * av2, p[1] + v[1] * av2 * 0.8, p[2]];
         if (A.couleurs.pattes) {
           const h = C.chaussette || 0.45;
-          capsule(g, [p[0] - q[0] * h, p[1] - q[1] * h], lerp(r2, r1, h * 0.6), p, r2, cp, false, false);
+          for (let j = n; j > 0 && 1 - h < ou[j]; j--) { // la chaussette suit les articulations
+            const u = max(0, (1 - h - ou[j - 1]) / (ou[j] - ou[j - 1])), a = [lerp(os[j - 1][0], os[j][0], u), lerp(os[j - 1][1], os[j][1], u)];
+            capsule(g, a, lerp(r1, r2, max(1 - h, ou[j - 1])), os[j], lerp(r1, r2, ou[j]), cp, false, false);
+          }
         }
         capsule(g, p, r2 * 1.06, bout, r2 * 1.02, cp, true, false);
       }
@@ -382,15 +408,21 @@
       const dU = td(-sin(ar * RAD), s * O.ouverture, cos(ar * RAD)), nU = sqrt(1 + O.ouverture * O.ouverture);
       const d = [dU[0] / nU, dU[1] / nU], l = O.longueur, r = O.taille, ouv = f[2];
       if (O.forme === "pointues") {
-        const bout = [base[0] + d[0] * l, base[1] + d[1] * l];
-        capsule(liste, base, r, bout, r * 0.27, K.oreilles, true, false);
-        if (ouv > 0.1) capsule(liste, [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], r * 0.56 * min(1, ouv * 1.4), [base[0] + d[0] * l * 0.74 + f[0] * r * 0.2, base[1] + d[1] * l * 0.74 + f[1] * r * 0.2], r * 0.16, K.interieur, false, false);
+        // Deux os : la pointe plie
+        const ap = (ar + P.oreilleBout) * RAD, eU = td(-sin(ap), s * O.ouverture, cos(ap)), e2 = [eU[0] / nU, eU[1] / nU];
+        const mi = [base[0] + d[0] * l * 0.5, base[1] + d[1] * l * 0.5], bout = [mi[0] + e2[0] * l * 0.5, mi[1] + e2[1] * l * 0.5];
+        capsule(liste, base, r, mi, r * 0.635, K.oreilles, true, false); capsule(liste, mi, r * 0.635, bout, r * 0.27, K.oreilles, true, false);
+        if (ouv > 0.1) {
+          const w = min(1, ouv * 1.4), i0 = [base[0] + d[0] * l * 0.12 + f[0] * r * 0.4, base[1] + d[1] * l * 0.12 + f[1] * r * 0.4], i1 = [mi[0] + f[0] * r * 0.28, mi[1] + f[1] * r * 0.28];
+          capsule(liste, i0, r * 0.56 * w, i1, r * 0.32 * w, K.interieur, false, false);
+          capsule(liste, i1, r * 0.32 * w, [mi[0] + e2[0] * l * 0.24 + f[0] * r * 0.2, mi[1] + e2[1] * l * 0.24 + f[1] * r * 0.2], r * 0.16, K.interieur, false, false);
+        }
       } else if (O.forme === "rondes") {
         const c = [base[0] + d[0] * l, base[1] + d[1] * l];
         capsule(liste, base, r * 0.7, c, r, K.oreilles, true, false);
         if (ouv > 0.05) ellipse(liste, c[0] + f[0] * r * 0.35, c[1] + f[1] * r * 0.35, r * 0.62 * min(1, ouv * 1.3), r * 0.62, incl, K.interieur, false, false);
       } else if (O.forme === "longues") {
-        const m1 = [base[0] + d[0] * l * 0.55, base[1] + d[1] * l * 0.55], pli = td(-sin((ar * 2.2 + 8) * RAD), s * (O.ouverture + 0.18), cos((ar * 2.2 + 8) * RAD));
+        const m1 = [base[0] + d[0] * l * 0.55, base[1] + d[1] * l * 0.55], pli = td(-sin((ar * 2.2 + 8 + P.oreilleBout) * RAD), s * (O.ouverture + 0.18), cos((ar * 2.2 + 8 + P.oreilleBout) * RAD));
         const m2 = [m1[0] + pli[0] * l * 0.45, m1[1] + pli[1] * l * 0.45];
         capsule(liste, base, r * 0.85, m1, r, K.oreilles, true, false); capsule(liste, m1, r, m2, r * 0.7, K.oreilles, true, false);
         if (ouv > 0.1) {
@@ -401,7 +433,8 @@
       } else { // tombantes
         const g = td(-sin(ar * RAD) * 0.6, s * O.ouverture, -cos(ar * RAD)), l2 = b[2] > 0.1 ? devant : derriere;
         const m1 = [base[0] + td(0, s, 0)[0] * r * 0.25, base[1] + td(0, s, 0)[1] * r * 0.25];
-        capsule(l2, m1, r * 0.7, [m1[0] + g[0] * l, m1[1] + g[1] * l], r, K.oreilles, true, false);
+        const ap = (ar - P.oreilleBout) * RAD, g2 = td(-sin(ap) * 0.6, s * O.ouverture, -cos(ap)), mi = [m1[0] + g[0] * l * 0.5, m1[1] + g[1] * l * 0.5];
+        capsule(l2, m1, r * 0.7, mi, r * 0.85, K.oreilles, true, false); capsule(l2, mi, r * 0.85, [mi[0] + g2[0] * l * 0.5, mi[1] + g2[1] * l * 0.5], r, K.oreilles, true, false);
       }
     }
     for (const f of derriere) gT.push(f);
@@ -622,7 +655,7 @@
       } else {
         chemin(x, f, 0);
         if (f.relief && o.relief !== false) {
-          const h = f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)];
+          const h = f.h || (f.k === "ell" ? [f.y - f.ry, f.y + f.ry] : [min(f.y1 - f.r1, f.y2 - f.r2), max(f.y1 + f.r1, f.y2 + f.r2)]);
           const g = x.createLinearGradient(0, h[0], 0, h[1]);
           g.addColorStop(0, css(mel(f.c, 0xffffff, 0.1))); g.addColorStop(0.55, css(f.c));
           x.fillStyle = g;

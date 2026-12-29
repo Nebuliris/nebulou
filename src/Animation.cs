@@ -13,12 +13,12 @@ public static class Canal
         "flip", "cote", "tour", "balance", "teteF", "teteZ", "tangage", "lacet", "tilt", "yeux", "etourdi", "bouche", "oreilles",
         "queueHaut", "queueCourbe", "queueBat", "avgF", "avgH", "avdF", "avdH", "argF", "argH", "ardF", "ardH", "coupG", "coupD",
         "etoiles", "zzz", "indicateur", "bulle", "coeurs", "poussiere",
-        "etire", "hanche", "epaule", "queueBout", "impact" };
+        "etire", "hanche", "epaule", "queueBout", "impact", "dos", "oreilleBout" };
     public const int Assis = 0, Couche = 1, Boule = 2, Pendu = 3, Haut = 4, Avant = 5, CroupeZ = 6, PoitrailZ = 7, Ecrase = 8, Souffle = 9,
         Flip = 10, Cote = 11, Tour = 12, Balance = 13, TeteF = 14, TeteZ = 15, Tangage = 16, Lacet = 17, Tilt = 18, Yeux = 19, Etourdi = 20, Bouche = 21, Oreilles = 22,
         QueueHaut = 23, QueueCourbe = 24, QueueBat = 25, AvgF = 26, CoupG = 34, CoupD = 35,
         Etoiles = 36, Zzz = 37, Indicateur = 38, Bulle = 39, Coeurs = 40, Poussiere = 41,
-        Etire = 42, Hanche = 43, Epaule = 44, QueueBout = 45, Impact = 46;
+        Etire = 42, Hanche = 43, Epaule = 44, QueueBout = 45, Impact = 46, Dos = 47, OreilleBout = 48;
     public static readonly int N = Noms.Length;
 }
 
@@ -125,7 +125,7 @@ public class Acteur
     public bool Pilote;
     public readonly double[] Pose = new double[Canal.N];
     readonly double[] depart = new double[Canal.N], q = new double[Canal.N], ecarts = new double[4]; readonly bool[] touches = new bool[Canal.N];
-    bool enFondu, dessusFin; double elan, fondu, fonduDuree = 0.2, dessusT, dessusPoids;
+    bool enFondu, dessusFin; double elan, pointe, fondu, fonduDuree = 0.2, dessusT, dessusPoids;
 
     public Acteur(Animal a) { Animal = a; Anim = Bib.Trouver("assis"); Bib.Echantillonner(Anim, 0, a, Pose, false); }
     public string Id { get { return Anim.Id; } }
@@ -169,6 +169,9 @@ public class Acteur
         }
         // Dans un virage, la tête part en premier et la queue traîne derrière
         p[Canal.QueueBat] -= elan; p[Canal.QueueBout] -= elan * 1.3; p[Canal.Lacet] += elan * 0.3;
+        // La pointe des oreilles suit la tête avec un léger retard
+        double penchee = p[Canal.Oreilles] + p[Canal.Tangage];
+        pointe += (penchee - pointe) * (1 - Math.Exp(-11 * dt)); p[Canal.OreilleBout] += Math.Max(-28, Math.Min(28, (pointe - penchee) * 0.9));
         if (enFondu)
         {
             fondu += dt;

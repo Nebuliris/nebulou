@@ -159,7 +159,7 @@ var B = (function () {
     } else if (f.k === "texte") { texteBulle = f.s; ecrire(5, a, c, f.x, f.y, f.taille); }
     else {
       const ell = f.k === "ell", grad = f.relief && relief && !g;
-      const y0 = ell ? f.y - f.ry : min(f.y1 - f.r1, f.y2 - f.r2), y1 = ell ? f.y + f.ry : max(f.y1 + f.r1, f.y2 + f.r2);
+      const y0 = f.h ? f.h[0] : ell ? f.y - f.ry : min(f.y1 - f.r1, f.y2 - f.r2), y1 = f.h ? f.h[1] : ell ? f.y + f.ry : max(f.y1 + f.r1, f.y2 + f.r2);
       const t = d => { const v = (c >> d) & 255; return floor(v + (255 - v) * 0.1 + 0.5) << d; }, haut = grad ? t(16) | t(8) | t(0) : -1;
       if (ell) ecrire(1, a, c, haut, y0, y1, f.x, f.y, f.rx + g, f.ry + g, f.ang);
       else ecrire(2, a, c, haut, y0, y1, f.x1, f.y1, f.r1 + g, f.x2, f.y2, f.r2 + g);
