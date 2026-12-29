@@ -1,0 +1,9 @@
+Chat Curseur pour Linux
+
+Double-cliquez sur « chat-curseur », ou lancez ./chat-curseur dans un terminal.
+Relancez-le pour rouvrir sa fenêtre. Ctrl + Alt + C met l'animal en pause.
+
+Il faut un ordinateur 64 bits (x86-64), GTK 3 et une session X11 (Xorg).
+Sous Wayland, l'animal ne voit la souris qu'au-dessus de certains logiciels.
+
+Vos réglages sont dans ~/.config/chat-curseur. Rien n'est envoyé sur Internet.

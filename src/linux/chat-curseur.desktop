@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Chat Curseur
+Comment=Un petit animal qui suit la souris
+Exec=chat-curseur
+Icon=chat-curseur
+Terminal=false
+Categories=Game;Amusement;

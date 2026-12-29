@@ -1,0 +1,35 @@
+# Construit et essaie les versions Mac et Linux. Se lance à la main ou sur une étiquette de version.
+name: Construire
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash src/mac/construire.sh
+      - run: |
+          mkdir -p sortie/essai-mac
+          sed 's/"id": "renard"/"id": "goupil"/;s/"nom": "[^"]*"/"nom": "Goupil"/' animaux/renard.animal > sortie/goupil.animal
+          E="sortie/Chat Curseur.app/Contents/MacOS/ChatCurseur"
+          "$E" --planche sortie/essai-mac/planche.png
+          "$E" --essai "$PWD/sortie/essai-mac" 2>&1 | tee sortie/essai-mac/journal.txt; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac, path: "sortie/ChatCurseur-mac.zip\nsortie/essai-mac", retention-days: 7 }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t chat-curseur-linux src/linux
+      - run: docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux sh src/linux/construire.sh
+      - run: docker run --rm -v "$PWD:/p" -w /p chat-curseur-linux bash src/linux/essayer.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: "sortie/*.tar.gz\nsortie/*.deb\nsortie/essai-linux", retention-days: 7 }
