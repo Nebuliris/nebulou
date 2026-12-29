@@ -1,0 +1,11 @@
+# Site de Nébulou sur la Raspberry Pi. Le dossier « site » se place à côté de ce fichier.
+# Le port n'est ouvert que sur la Pi elle-même : seul le tunnel Cloudflare y accède.
+services:
+  nebulou:
+    image: nginx:alpine
+    container_name: nebulou
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8084:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
