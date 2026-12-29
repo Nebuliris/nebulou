@@ -120,7 +120,7 @@ static double Volume(void)
 @end
 
 @interface Familier : NSObject
-@property (nonatomic) BOOL pause; @property (copy) void (^pauseChangee)(void); @property BOOL simule; @property NSPoint simulation; @property int simuleBoutons; @property long images; @property (readonly) NSPanel *panneau;
+@property (nonatomic) BOOL pause; @property (copy) void (^pauseChangee)(void); @property BOOL simule; @property NSPoint simulation; @property int simuleBoutons; @property long images, tics; @property double duree, dureeDessin; @property (readonly) NSPanel *panneau;
 - (void)tic;
 @end
 @implementation Familier { VueAnimal *vue; int clics; double molette, dernier, dessus, voix, luVolume, volume; NSPoint avant; NSMutableArray *ecoutes; }
@@ -142,19 +142,20 @@ static double Volume(void)
     else if (e.type == NSEventTypeLeftMouseDown) clics |= 2; else if (e.type == NSEventTypeRightMouseDown) clics |= 4; else if (e.buttonNumber == 2) clics |= 8;
 }
 - (void)setPause:(BOOL)p { if (_pause == p) return; _pause = p; if (p) [_panneau orderOut:nil]; if (_pauseChangee) _pauseChangee(); }
-- (void)tic
+- (void)tic { double d = NSProcessInfo.processInfo.systemUptime; [self image]; _tics++; _duree += NSProcessInfo.processInfo.systemUptime - d; }
+- (void)image
 {
     if (_pause) { clics = 0; molette = 0; return; }
     double t = NSProcessInfo.processInfo.systemUptime, H = NSMaxY(NSScreen.screens.firstObject.frame); NSPoint p = _simule ? _simulation : NSEvent.mouseLocation;
     if (_simule) { clics |= _simuleBoutons & 14; _simuleBoutons &= 1; }
-    BOOL bas = _simule ? _simuleBoutons & 1 : NSEvent.pressedMouseButtons & 1, voc = _simule && NO; double v = -1;
-    if (t - luVolume > 0.15) { luVolume = t; v = Volume(); if (volume >= -1 && v >= 0 && volume >= 0 && fabs(v - volume) > 0.001 && t - voix > 0.45) { voc = YES; voix = t; } if (volume < -1 || v < 0 || voc || fabs(v - volume) <= 0.001) volume = v; }
+    BOOL bas = _simule ? _simuleBoutons & 1 : NSEvent.pressedMouseButtons & 1, voc = NO; double v = -1;
+    if (t - luVolume > 0.15) { luVolume = t; v = Volume(); if (v >= 0 && volume >= 0 && fabs(v - volume) > 0.001 && t - voix > 0.45) { voc = YES; voix = t; } if (volume < -1 || v < 0 || voc || fabs(v - volume) <= 0.001) volume = v; }
     BOOL change = [Appeler(@"doitDessiner", @[]) toBool] || p.x != avant.x || p.y != avant.y || bas || clics || fabs(molette) > 0.05 || voc;
     if (!change && t - dernier < Etat[4]) return; // au repos, l'image change lentement
     dernier = t; avant = p; NSScreen *e = NSScreen.screens.firstObject; for (NSScreen *x in NSScreen.screens) if (NSMouseInRect(p, x.frame, NO)) e = x;
     NSRect r = e.frame; int bt = (bas ? 1 : 0) | clics | (voc ? 32 : 0); double mo = fabs(molette) > 0.05 ? MAX(-3, MIN(3, molette)) : 0; clics = 0; molette = 0;
     if (![Appeler(@"pas", @[ @(t), @(p.x), @(H - p.y), @(bt), @(mo), @(voc ? v : -1), @(NSMinX(r)), @(H - NSMaxY(r)), @(NSMaxX(r)), @(H - NSMinY(r)), @1, @(e.backingScaleFactor) ]) toInt32]) return;
-    [_panneau setFrame:NSMakeRect(Etat[0], H - Etat[1] - Etat[3], Etat[2], Etat[3]) display:NO]; vue.needsDisplay = YES; [vue displayIfNeeded]; _images++;
+    [_panneau setFrame:NSMakeRect(Etat[0], H - Etat[1] - Etat[3], Etat[2], Etat[3]) display:NO]; vue.needsDisplay = YES; double d = NSProcessInfo.processInfo.systemUptime; [vue displayIfNeeded]; _dureeDessin += NSProcessInfo.processInfo.systemUptime - d; _images++;
     if (!_panneau.visible || t - dessus > 1) { dessus = t; [_panneau orderFrontRegardless]; }
 }
 @end
@@ -223,7 +224,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
 @implementation App
 {
     NSStatusItem *icone; NSMenuItem *pauseMenu; NSTimer *horloge, *image; id<NSObject> activite; NSString *dossier, *premiereErreur; NSTimer *sauvegarde, *finMessage;
-    NSTextField *nom, *etat, *message; NSSwitch *marche; NSButton *retirer; VueScene *scene; NSView *gauche, *grille; NSScrollView *droite, *defileGrille; NSMutableDictionary *mesures; NSString *cleCouleur;
+    NSView *bandeau; NSTextField *nom, *etat, *message; NSSwitch *marche; NSButton *retirer; VueScene *scene; NSView *gauche, *grille; NSScrollView *droite, *defileGrille; NSMutableDictionary *mesures; NSString *cleCouleur;
 }
 - (instancetype)initAvecDossier:(NSString *)d { self = [super init]; dossier = d; return self; }
 
@@ -319,7 +320,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
         int i = 0; for (NSArray *e in Contenu()[@"essais"]) { NSButton *b = [self bouton:e[1] action:@selector(essayer:)]; b.identifier = e[0]; b.tag = 100 + i++; b.controlSize = NSControlSizeSmall; b.font = [NSFont systemFontOfSize:11]; [gauche addSubview:b]; }
         NSButton *a = [self bouton:@"Ajouter un animal…" action:@selector(choisirFichier)]; a.tag = 200; [gauche addSubview:a]; retirer = [self bouton:@"Retirer" action:@selector(retirerAnimal)]; [gauche addSubview:retirer];
         droite = [NSScrollView new]; droite.hasVerticalScroller = YES; droite.autohidesScrollers = YES; droite.drawsBackground = YES; droite.backgroundColor = Couleur(@"#FCFBF8"); droite.wantsLayer = YES; droite.layer.cornerRadius = 16; droite.layer.masksToBounds = YES; droite.documentView = [VueHaute new]; [c addSubview:droite];
-        message = [self texte:@"" taille:13 gras:NO gris:NO]; message.textColor = NSColor.whiteColor; message.drawsBackground = YES; message.backgroundColor = Couleur(@"#1B1B1F"); message.hidden = YES; [c addSubview:message];
+        bandeau = [VueHaute new]; bandeau.wantsLayer = YES; bandeau.layer.backgroundColor = Couleur(@"#1B1B1F").CGColor; bandeau.hidden = YES; [c addSubview:bandeau]; message = [self texte:@"" taille:13 gras:NO gris:NO]; message.textColor = NSColor.whiteColor; [bandeau addSubview:message];
         [self remplir]; [self placer]; [self etatChange]; [f center];
         image = [NSTimer timerWithTimeInterval:1 / 60. repeats:YES block:^(NSTimer *t) { if (self.fenetre.occlusionState & NSWindowOcclusionStateVisible) self->scene.needsDisplay = YES; }]; [NSRunLoop.mainRunLoop addTimer:image forMode:NSRunLoopCommonModes];
     }
@@ -342,7 +343,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
     y += 32; double bas = h - 28 - 32; defileGrille.frame = NSMakeRect(0, y, g, MAX(40, bas - y - 6)); NSButton *a = [gauche viewWithTag:200]; [a sizeToFit]; a.frame = NSMakeRect(-4, bas, NSWidth(a.frame), 30); [retirer sizeToFit]; retirer.frame = NSMakeRect(NSMaxX(a.frame), bas, NSWidth(retirer.frame), 30);
     double lt = g / 6; int k = 0; for (NSView *v in grille.subviews) { v.frame = NSMakeRect((k % 6) * lt + 2, (k / 6) * 64, lt - 4, 60); k++; }
     grille.frame = NSMakeRect(0, 0, g, MAX(((k + 5) / 6) * 64, 10));
-    double hm = message.hidden ? 0 : [message sizeThatFits:NSMakeSize(w - 28, 200)].height + 4; message.frame = NSMakeRect(0, h - hm, w, hm);
+    double hm = [message sizeThatFits:NSMakeSize(w - 32, 200)].height + 2; bandeau.frame = NSMakeRect(0, h - hm - 20, w, hm + 20); message.frame = NSMakeRect(16, 10, w - 32, hm);
 }
 - (void)remplir
 {
@@ -388,8 +389,8 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
 - (void)dire:(NSString *)t
 {
     if (!self.fenetre) return;
-    message.stringValue = t; message.hidden = NO; [self placer]; NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{ NSAccessibilityAnnouncementKey: t });
-    [finMessage invalidate]; finMessage = [NSTimer scheduledTimerWithTimeInterval:3 + t.length * 0.06 repeats:NO block:^(NSTimer *x) { self->message.hidden = YES; }];
+    message.stringValue = t; bandeau.hidden = NO; [self placer]; NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{ NSAccessibilityAnnouncementKey: t });
+    [finMessage invalidate]; finMessage = [NSTimer scheduledTimerWithTimeInterval:3 + t.length * 0.06 repeats:NO block:^(NSTimer *x) { self->bandeau.hidden = YES; }];
 }
 - (void)regler:(NSString *)cle valeur:(NSString *)v { Appeler(@"regler", @[ cle, v ]); [self enregistrerBientot]; for (NSView *x in grille.subviews) x.needsDisplay = YES; }
 - (void)remplirBientot { dispatch_async(dispatch_get_main_queue(), ^{ if (self.fenetre) [self remplir]; }); } // après la fin du clic en cours
@@ -447,7 +448,7 @@ static int Echecs; static void Verifier(BOOL ok, NSString *q) { printf("%s  %s\n
 static NSView *Chercher(NSView *v, BOOL (^f)(NSView *)) { if (f(v)) return v; for (NSView *x in v.subviews) { NSView *r = Chercher(x, f); if (r) return r; } return nil; }
 static int Essai(App *a, NSString *sortie, NSString *dossier)
 {
-    [a applicationDidFinishLaunching:(id)nil]; Familier *f = a.animal; double H = NSMaxY(NSScreen.screens.firstObject.frame); f.simule = YES; f.simulation = NSMakePoint(600, H - 300); Attendre(1.5);
+    [a applicationDidFinishLaunching:[NSNotification notificationWithName:@"essai" object:nil]]; Familier *f = a.animal; double H = NSMaxY(NSScreen.screens.firstObject.frame); f.simule = YES; f.simulation = NSMakePoint(600, H - 300); Attendre(1.5);
     Verifier(fabs(NSMidX(f.panneau.frame) - 600) < 60 && f.panneau.visible, @"l'animal est près de la souris"); Verifier(f.panneau.ignoresMouseEvents, @"les clics le traversent");
     f.simulation = NSMakePoint(250, H - 500); Attendre(0.25); Photo(f.panneau.contentView, [sortie stringByAppendingPathComponent:@"course.png"]); Attendre(1.5); Verifier(fabs(NSMidX(f.panneau.frame) - 250) < 60, @"il suit la souris");
     f.simuleBoutons = 2; Attendre(0.12); Photo(f.panneau.contentView, [sortie stringByAppendingPathComponent:@"clic.png"]); Verifier([[B[@"jeu"][@"acteur"][@"dessus"] toString] isEqual:@"patte-gauche"], @"il réagit au clic");
@@ -462,8 +463,8 @@ static int Essai(App *a, NSString *sortie, NSString *dossier)
     BOOL d = ReglerDemarrage(YES) && DemarrageActif(); Verifier(d && ReglerDemarrage(NO) && !DemarrageActif(), @"le démarrage automatique s'active et se retire");
     [NSTask launchedTaskWithLaunchPath:@"/usr/sbin/screencapture" arguments:@[ @"-x", [sortie stringByAppendingPathComponent:@"ecran.png"] ]]; Attendre(2);
     [a.fenetre close]; Attendre(0.3); Verifier(!a.fenetre && f.panneau.visible, @"fermer la fenêtre laisse l'animal");
-    double debut = NSProcessInfo.processInfo.systemUptime, c = CPU(); long n = f.images; while (NSProcessInfo.processInfo.systemUptime - debut < 5) { double x = NSProcessInfo.processInfo.systemUptime; f.simulation = NSMakePoint(500 + 300 * sin(x * 1.6), H - 400 - 150 * sin(x * 2.3)); Attendre(0.015); }
-    double u = NSProcessInfo.processInfo.systemUptime - debut; printf("en mouvement : %.1f %% d'un coeur, %.0f images/s\n", (CPU() - c) / u * 100, (f.images - n) / u);
+    double debut = NSProcessInfo.processInfo.systemUptime, c = CPU(); long n = f.images; f.tics = 0; f.duree = f.dureeDessin = 0; while (NSProcessInfo.processInfo.systemUptime - debut < 5) { double x = NSProcessInfo.processInfo.systemUptime; f.simulation = NSMakePoint(500 + 300 * sin(x * 1.6), H - 400 - 150 * sin(x * 2.3)); Attendre(0.015); }
+    double u = NSProcessInfo.processInfo.systemUptime - debut; printf("en mouvement : %.1f %% d'un coeur, %.0f images/s, %.0f appels/s de %.1f ms dont dessin %.1f ms\n", (CPU() - c) / u * 100, (f.images - n) / u, f.tics / u, f.duree / f.tics * 1000, f.dureeDessin / f.tics * 1000);
     Attendre(10); c = CPU(); n = f.images; Attendre(4); printf("endormi : %.1f %% d'un coeur, %.0f images/s\n%d échec(s)\n", (CPU() - c) / 4 * 100, (f.images - n) / 4., Echecs); return Echecs;
 }
 
