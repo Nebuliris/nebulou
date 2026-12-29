@@ -74,7 +74,6 @@ static class Program
         if (args.Length >= 2 && args[0] == "--test") return Tests.Lancer(args[1]);
         if (args.Length >= 2 && args[0] == "--parite") { Tests.Parite(args[1]); return 0; }
         if (args.Length >= 2 && args[0] == "--mesure") { Tests.Mesurer(args[1]); return 0; }
-        if (args.Length >= 2 && args[0] == "--icone") { Tests.Icone(args[1]); return 0; }
         if (args.Length >= 2 && args[0] == "--planche") { Tests.Planche(args[1]); return 0; }
 
         bool premier;

@@ -1,11 +1,13 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Nébulou" Width="1220" Height="790" MinWidth="1010" MinHeight="560" WindowStartupLocation="CenterScreen"
-        Background="#EFEFED" Foreground="#1B1B1F" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" AllowDrop="True" UseLayoutRounding="True">
+        Foreground="#2C1F4A" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" AllowDrop="True" UseLayoutRounding="True">
+  <Window.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#A99CEC"/><GradientStop Color="#CDB4EE" Offset="0.38"/><GradientStop Color="#F7C3CF" Offset="0.7"/><GradientStop Color="#FFDCC2" Offset="1"/></LinearGradientBrush></Window.Background>
   <Window.Resources>
-    <SolidColorBrush x:Key="Encre" Color="#1B1B1F"/><SolidColorBrush x:Key="Gris" Color="#62625F"/><SolidColorBrush x:Key="Trait" Color="#DEDDD8"/>
-    <SolidColorBrush x:Key="Carte" Color="#FCFBF8"/><SolidColorBrush x:Key="Creux" Color="#EFEEEA"/><SolidColorBrush x:Key="Corail" Color="#F2674A"/>
-    <Style x:Key="Foc"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="16" RadiusY="16" Stroke="#1B1B1F" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
-    <Style x:Key="Titre" TargetType="TextBlock"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="Bold"/></Style>
+    <FontFamily x:Key="Titres">pack://application:,,,/#Bagel Fat One, Segoe UI Black, Segoe UI</FontFamily>
+    <SolidColorBrush x:Key="Encre" Color="#2C1F4A"/><SolidColorBrush x:Key="Gris" Color="#5D4E80"/><SolidColorBrush x:Key="Trait" Color="#D9CBEF"/>
+    <SolidColorBrush x:Key="Carte" Color="#FFF6EC"/><SolidColorBrush x:Key="Creux" Color="#EBE1FA"/><SolidColorBrush x:Key="Corail" Color="#FF6F73"/>
+    <Style x:Key="Foc"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="14" RadiusY="14" Stroke="#2C1F4A" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Titre" TargetType="TextBlock"><Setter Property="FontFamily" Value="{StaticResource Titres}"/><Setter Property="FontSize" Value="23"/></Style>
     <Style x:Key="Sous" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,20,0,8"/></Style>
     <Style x:Key="Note" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Gris}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
     <Style x:Key="CarteS" TargetType="Border"><Setter Property="Background" Value="{StaticResource Carte}"/><Setter Property="CornerRadius" Value="24"/></Style>
@@ -14,7 +16,7 @@
       <Setter Property="Background" Value="{StaticResource Creux}"/><Setter Property="Foreground" Value="{StaticResource Encre}"/><Setter Property="Padding" Value="14,7"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Foc}"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="2"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
-        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.82"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
@@ -22,7 +24,7 @@
     <Style TargetType="Button" BasedOn="{StaticResource Pilule}"/>
     <Style x:Key="Choix" TargetType="RadioButton" BasedOn="{StaticResource Pilule}">
       <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="11,5"/>
-      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{StaticResource Encre}"/><Setter Property="Foreground" Value="#FCFBF8"/></Trigger></Style.Triggers>
+      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{StaticResource Encre}"/><Setter Property="Foreground" Value="#FFF6EC"/></Trigger></Style.Triggers>
     </Style>
     <Style x:Key="Vignette" TargetType="ButtonBase" BasedOn="{StaticResource Pilule}"><Setter Property="Padding" Value="4,4,4,8"/></Style>
     <Style TargetType="CheckBox">
@@ -30,29 +32,29 @@
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
         <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/>
-          <Border x:Name="rail" Grid.Column="1" Width="42" Height="24" CornerRadius="12" Background="#8E8D88" VerticalAlignment="Center"><Ellipse x:Name="rond" Width="18" Height="18" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0"/></Border></Grid>
-        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="rail" Property="Background" Value="#1B1B1F"/><Setter TargetName="rond" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
+          <Border x:Name="rail" Grid.Column="1" Width="42" Height="24" CornerRadius="12" Background="#9485BD" VerticalAlignment="Center"><Ellipse x:Name="rond" Width="18" Height="18" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0"/></Border></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="rail" Property="Background" Value="#F0565F"/><Setter TargetName="rond" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="Tire" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="6" CornerRadius="3" Background="{TemplateBinding Background}"/></Grid></ControlTemplate></Setter.Value></Setter></Style>
     <Style TargetType="Slider">
       <Setter Property="Height" Value="24"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foc}"/><Setter Property="IsMoveToPointEnabled" Value="True"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Track x:Name="PART_Track">
-        <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Tire}" Background="#1B1B1F"/></Track.DecreaseRepeatButton>
-        <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Tire}" Background="#DEDDD8"/></Track.IncreaseRepeatButton>
-        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="#FFFFFF" Stroke="#1B1B1F" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Tire}" Background="#FF6F73"/></Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Tire}" Background="#D9CBEF"/></Track.IncreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="#FFFFFF" Stroke="#2C1F4A" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
       </Track></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#C9C8C2" Margin="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#BBA8E2" Margin="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
     </Style>
   </Window.Resources>
 
   <Grid Margin="16">
     <Grid.ColumnDefinitions><ColumnDefinition Width="312"/><ColumnDefinition Width="*"/><ColumnDefinition Width="312"/></Grid.ColumnDefinitions>
 
-    <Border Style="{StaticResource CarteS}">
+    <Border Style="{StaticResource CarteS}" Panel.ZIndex="1">
       <DockPanel Margin="20,18,10,16">
         <TextBlock DockPanel.Dock="Top" Text="Animal" Style="{StaticResource Titre}"/>
         <WrapPanel x:Name="Familles" DockPanel.Dock="Top" Margin="-6,10,0,6"/>
@@ -72,25 +74,31 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Margin="8,6,8,0">
           <CheckBox x:Name="Marche" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Marche ou arrêt"><TextBlock x:Name="MarcheTexte" FontWeight="SemiBold"/></CheckBox>
-          <StackPanel><TextBlock x:Name="Nom" FontSize="30" FontWeight="Bold"/><TextBlock x:Name="Etat" Style="{StaticResource Note}" FontSize="14"/></StackPanel>
+          <StackPanel><TextBlock x:Name="Nom" FontSize="34" FontFamily="{StaticResource Titres}" FontWeight="Normal"/><TextBlock x:Name="Etat" Style="{StaticResource Note}" Foreground="{StaticResource Encre}" FontSize="14"/></StackPanel>
         </DockPanel>
+        <!-- Décor : la lune, puis trois collines qui passent derrière les panneaux -->
         <Viewbox Grid.Row="1" Margin="0,6" MaxHeight="620"><Grid Width="440" Height="400">
-          <Ellipse Width="330" Height="92" VerticalAlignment="Bottom" Margin="0,0,0,8" Fill="#C94B31"/>
-          <Ellipse Width="330" Height="92" VerticalAlignment="Bottom" Margin="0,0,0,24" Fill="{StaticResource Corail}"/>
+          <Ellipse Width="420" Height="420" Margin="-20" Fill="#40FFF3D0"/><Ellipse Width="350" Height="350" Fill="#FFF3D0"/>
+          <Ellipse Width="50" Height="50" Margin="-190,-130,0,0" Fill="#F6E2B4"/><Ellipse Width="34" Height="34" Margin="190,-190,0,0" Fill="#F6E2B4"/><Ellipse Width="42" Height="42" Margin="270,20,0,0" Fill="#F6E2B4"/></Grid></Viewbox>
+        <Grid Grid.Row="2" Grid.RowSpan="2" Margin="-345,-205,-345,-16" IsHitTestVisible="False">
+          <Path Stretch="Fill" Fill="#C3A3E2" Data="M0,60 C200,0 420,-10 640,60 S1080,120 1250,40 S1500,0 1600,30 V300 H0 Z"/>
+          <Path Stretch="Fill" Margin="0,44,0,0" Fill="#927AD3" Data="M0,60 C180,0 380,0 560,46 S900,90 1120,20 S1460,0 1600,50 V260 H0 Z"/>
+          <Path Stretch="Fill" Margin="0,88,0,0" Fill="#6A57B5" Data="M0,50 C240,10 460,0 700,12 S1000,44 1180,30 S1480,10 1600,40 V220 H0 Z"/></Grid>
+        <Viewbox Grid.Row="1" Margin="0,6" MaxHeight="620"><Grid Width="440" Height="400">
           <Grid x:Name="Scene"/></Grid></Viewbox>
         <UniformGrid x:Name="Essais" Grid.Row="2" Columns="6" Margin="-4,0"/>
         <Button x:Name="Toutes" Grid.Row="3" Content="Toutes les réactions" HorizontalAlignment="Center" Margin="0,12,0,4" Background="{StaticResource Carte}"/>
       </Grid>
       <DockPanel x:Name="PageToutes" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Margin="8,6,8,12"><Button x:Name="Retour" DockPanel.Dock="Right" Content="Retour" Background="{StaticResource Carte}" VerticalAlignment="Center"/>
-          <StackPanel><TextBlock Text="Toutes les réactions" FontSize="30" FontWeight="Bold" TextTrimming="CharacterEllipsis"/><TextBlock Style="{StaticResource Note}" FontSize="14" Text="Cliquez sur l'une d'elles pour la voir en grand."/></StackPanel></DockPanel>
+          <StackPanel><TextBlock Text="Toutes les réactions" FontSize="34" FontFamily="{StaticResource Titres}" FontWeight="Normal" TextTrimming="CharacterEllipsis"/><TextBlock Style="{StaticResource Note}" Foreground="{StaticResource Encre}" FontSize="14" Text="Cliquez sur l'une d'elles pour la voir en grand."/></StackPanel></DockPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><UniformGrid x:Name="Grille" Columns="4"/></ScrollViewer>
       </DockPanel>
       <Border x:Name="Message" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,64" Background="{StaticResource Encre}" CornerRadius="18" Padding="18,12" MaxWidth="460" Visibility="Collapsed">
-        <TextBlock x:Name="MessageTexte" Foreground="#FCFBF8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/></Border>
+        <TextBlock x:Name="MessageTexte" Foreground="#FFF6EC" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/></Border>
     </Grid>
 
-    <Border Grid.Column="2" Style="{StaticResource CarteS}">
+    <Border Grid.Column="2" Style="{StaticResource CarteS}" Panel.ZIndex="1">
       <DockPanel Margin="20,18,10,16">
         <TextBlock DockPanel.Dock="Top" Text="Réglages" Style="{StaticResource Titre}"/>
         <Border DockPanel.Dock="Top" Background="{StaticResource Creux}" CornerRadius="18" Margin="0,12,10,6"><UniformGrid Rows="1">
@@ -99,7 +107,7 @@
       </DockPanel>
     </Border>
 
-    <Border x:Name="Depot" Grid.ColumnSpan="3" Background="#F2FCFBF8" CornerRadius="24" BorderBrush="{StaticResource Corail}" BorderThickness="4" Visibility="Collapsed" IsHitTestVisible="False">
-      <TextBlock Text="Déposez l'animal ici" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    <Border x:Name="Depot" Grid.ColumnSpan="3" Panel.ZIndex="2" Background="#F2FFF6EC" CornerRadius="24" BorderBrush="{StaticResource Corail}" BorderThickness="4" Visibility="Collapsed" IsHitTestVisible="False">
+      <TextBlock Text="Déposez l'animal ici" FontSize="34" FontFamily="{StaticResource Titres}" FontWeight="Normal" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
   </Grid>
 </Window>

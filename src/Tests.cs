@@ -147,23 +147,4 @@ static class Tests
         b.AppendLine("absent des captures : " + f.CacheAuxCaptures);
         f.Arreter(); Native.RendrePointeurs(); File.WriteAllText(chemin, b.ToString(), Encoding.UTF8);
     }
-
-    // Icône de l'application
-    public static void Icone(string chemin)
-    {
-        Menagerie.Charger(); int[] tailles = { 16, 24, 32, 48, 64, 256 }; var pngs = new byte[tailles.Length][]; var rig = new Rig(); var a = Menagerie.Tous[0];
-        var pose = new double[Canal.N]; Bib.Echantillonner(Bib.Trouver("assis"), 0, a, pose, false); rig.Construire(a, pose, 90, new OptionsRig { Temps = 1 });
-        for (int i = 0; i < tailles.Length; i++) using (var b = new Bitmap(tailles[i], tailles[i], PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b)) using (var p = new Peintre()) using (var m = new MemoryStream())
-        {
-            float n = tailles[i], e = n / 80f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
-            using (var f = new SolidBrush(Color.FromArgb(0xF2, 0x67, 0x4A))) using (var c = new System.Drawing.Drawing2D.GraphicsPath()) { c.AddEllipse(0, 0, n, n); g.FillPath(f, c); g.SetClip(c); }
-            g.TranslateTransform(n / 2, n * 1.17f); g.ScaleTransform(e, e); rig.Ombre = null; p.Peindre(g, rig, 0xFFFFFF, 0, true); b.Save(m, ImageFormat.Png); pngs[i] = m.ToArray();
-        }
-        using (var w = new BinaryWriter(File.Create(chemin)))
-        {
-            w.Write((short)0); w.Write((short)1); w.Write((short)tailles.Length); int pos = 6 + 16 * tailles.Length;
-            for (int i = 0; i < tailles.Length; i++) { w.Write((byte)(tailles[i] & 255)); w.Write((byte)(tailles[i] & 255)); w.Write((short)0); w.Write((short)1); w.Write((short)32); w.Write(pngs[i].Length); w.Write(pos); pos += pngs[i].Length; }
-            foreach (var x in pngs) w.Write(x);
-        }
-    }
 }

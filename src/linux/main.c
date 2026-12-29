@@ -337,9 +337,18 @@ static void etat_change(void)
 }
 static void regler(const char *cle, const char *v) { JS_FreeValue(js, APPELER("regler", T(cle), T(v))); enregistrer_bientot(); if (fenetre) gtk_widget_queue_draw(grille); }
 
+// Le décor de l'aperçu : ciel du crépuscule, lune et collines, dans un cadre arrondi
+static void decor(cairo_t *c, double l, double h)
+{
+    double r = 16; cairo_new_sub_path(c); cairo_arc(c, l - r, r, r, -G_PI / 2, 0); cairo_arc(c, l - r, h - r, r, 0, G_PI / 2); cairo_arc(c, r, h - r, r, G_PI / 2, G_PI); cairo_arc(c, r, r, r, G_PI, 1.5 * G_PI); cairo_close_path(c); cairo_clip(c);
+    cairo_pattern_t *g = cairo_pattern_create_linear(0, 0, 0, h); cairo_pattern_add_color_stop_rgb(g, 0, 0.663, 0.612, 0.925); cairo_pattern_add_color_stop_rgb(g, 0.45, 0.804, 0.706, 0.933); cairo_pattern_add_color_stop_rgb(g, 0.85, 0.969, 0.765, 0.812); cairo_set_source(c, g); cairo_paint(c); cairo_pattern_destroy(g);
+    teinte(c, 0xFFF3D0, 0.25); cairo_arc(c, l / 2, h * 0.5, h * 0.48, 0, 2 * G_PI); cairo_fill(c); teinte(c, 0xFFF3D0, 1); cairo_arc(c, l / 2, h * 0.5, h * 0.41, 0, 2 * G_PI); cairo_fill(c);
+    static const double y[3][4] = { { 0.72, 0.58, 0.9, 0.66 }, { 0.84, 0.68, 0.9, 0.72 }, { 0.86, 0.76, 0.84, 0.8 } }; static const int k[3] = { 0xC3A3E2, 0x927AD3, 0x6A57B5 };
+    for (int i = 0; i < 3; i++) { cairo_move_to(c, 0, h * y[i][0]); cairo_curve_to(c, l * 0.3, h * y[i][1], l * 0.6, h * y[i][2], l, h * y[i][3]); cairo_line_to(c, l, h); cairo_line_to(c, 0, h); cairo_close_path(c); teinte(c, k[i], 1); cairo_fill(c); }
+}
 static gboolean dessiner_scene(GtkWidget *w, cairo_t *c, gpointer x)
 {
-    double t = maintenant(), dt = CLAMP(t - scene_t, 0.001, 0.1); scene_t = t;
+    double t = maintenant(), dt = CLAMP(t - scene_t, 0.001, 0.1); scene_t = t; cairo_save(c); decor(c, gtk_widget_get_allocated_width(w), gtk_widget_get_allocated_height(w)); cairo_restore(c);
     entier(APPELER("apercu", D(dt), D(gtk_widget_get_allocated_width(w)), D(gtk_widget_get_allocated_height(w)), D(souris_x), D(souris_y), JS_NewBool(js, souris_dedans))); peindre(c); return FALSE;
 }
 static gboolean bouge_scene(GtkWidget *w, GdkEventMotion *e, gpointer x) { souris_x = e->x; souris_y = e->y; souris_dedans = TRUE; return FALSE; }
@@ -520,10 +529,10 @@ static void lancer(void)
     if (lancee) return;
     lancee = TRUE; g_application_hold(G_APPLICATION(app)); g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", FALSE, NULL);
     GtkCssProvider *css = gtk_css_provider_new(); gtk_css_provider_load_from_data(css,
-        "window,dialog{background-color:#EFEEEA;color:#1B1B1F} label{color:#1B1B1F} tooltip,tooltip.background{background-color:#1B1B1F;background-image:none} tooltip label{color:#FFFFFF} .carte{background-color:#FCFBF8;border-radius:16px} .nom{font-size:20px;font-weight:800} .titre{font-size:16px;font-weight:800;margin-top:8px} .note{color:#5F5E5A;font-size:12px}"
-        ".bandeau{background-color:#1B1B1F;padding:10px 16px} .bandeau label{color:#FFFFFF} button.vignette,button.couleur,button.essai{background-image:none;background-color:transparent;box-shadow:none;border:2px solid transparent;border-radius:12px;padding:2px;min-width:0;min-height:0}"
-        "button.essai{background-color:#FCFBF8;padding:7px 2px;font-size:12px} button.couleur{padding:4px} button.vignette:hover,button.couleur:hover,button.essai:hover{background-color:#E2E0DA} button.choisi{border-color:#1B1B1F} button:focus{outline:2px solid #C5432A}"
-        "switch:checked{background-color:#1B1B1F;background-image:none;border-color:#1B1B1F} scale highlight{background-color:#1B1B1F;background-image:none;border-color:#1B1B1F}", -1, NULL);
+        "window,dialog{background-color:#CDB4EE;background-image:linear-gradient(to bottom,#A99CEC,#CDB4EE 38%,#F7C3CF 70%,#FFDCC2);color:#2C1F4A} label{color:#2C1F4A} tooltip,tooltip.background{background-color:#2C1F4A;background-image:none} tooltip label{color:#FFFFFF} .carte{background-color:#FFF6EC;border-radius:16px} .nom{font-size:22px;font-weight:800} .titre{font-size:16px;font-weight:800;margin-top:8px} .note{color:#5D4E80;font-size:12px}"
+        ".bandeau{background-color:#2C1F4A;padding:10px 16px} .bandeau label{color:#FFFFFF} button.vignette,button.couleur,button.essai{background-image:none;background-color:transparent;box-shadow:none;border:2px solid transparent;border-radius:12px;padding:2px;min-width:0;min-height:0}"
+        "button.essai{background-color:#FFF6EC;padding:7px 2px;font-size:12px} button.couleur{padding:4px} button.vignette:hover,button.couleur:hover,button.essai:hover{background-color:#EBE1FA} button.choisi{border-color:#2C1F4A;background-color:#FFF6EC} button:focus{outline:2px solid #2C1F4A}"
+        "switch:checked{background-color:#F0565F;background-image:none;border-color:#F0565F} scale highlight{background-color:#FF6F73;background-image:none;border-color:#FF6F73}", -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION); g_object_unref(css);
     premiere_erreur = charger(); if (demarrage_actif()) regler_demarrage(TRUE); // suit l'application si on l'a déplacée
     if (!preparer_x()) { fprintf(stderr, "Nébulou a besoin d'un écran X11.\n"); exit(1); }

@@ -84,7 +84,7 @@ class Fenetre
 
     T N<T>(string n) where T : class { return (T)W.FindName(n); }
     static Brush B(string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
-    static readonly Brush Encre = B("#1B1B1F"), Creux = B("#EFEEEA"), Carte = B("#FCFBF8");
+    static readonly Brush Encre = B("#2C1F4A"), Creux = B("#EBE1FA"), Carte = B("#FFF6EC");
     Animal Actuel { get { return Menagerie.Trouver(s.Animal); } }
 
     public Fenetre()
@@ -94,6 +94,12 @@ class Fenetre
         try { using (var i = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location)) W.Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(i.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); }
         catch (ArgumentException) { }
         using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1, g.DpiX / 96);
+
+        W.SourceInitialized += delegate // barre de titre assortie au ciel ; Windows 10 ignore ce réglage
+        {
+            var h = new System.Windows.Interop.WindowInteropHelper(W).Handle; int fond = 0xEC9CA9, texte = 0x4A1F2C;
+            Native.DwmSetWindowAttribute(h, 35, ref fond, 4); Native.DwmSetWindowAttribute(h, 36, ref texte, 4);
+        };
 
         N<Button>("Ajouter").Click += delegate
         {
@@ -364,7 +370,7 @@ class Fenetre
             {
                 string c = x; bool on = string.Equals(cur, c, StringComparison.OrdinalIgnoreCase);
                 var b = new Button { Width = 30, Height = 30, Padding = new Thickness(0), Margin = new Thickness(0, 0, 6, 6), Background = Brushes.Transparent, BorderBrush = on ? Encre : Brushes.Transparent,
-                    Content = new System.Windows.Shapes.Ellipse { Width = 22, Height = 22, Fill = B(c), Stroke = B("#C9C8C2"), StrokeThickness = 1 } };
+                    Content = new System.Windows.Shapes.Ellipse { Width = 22, Height = 22, Fill = B(c), Stroke = B("#BBA8E2"), StrokeThickness = 1 } };
                 AutomationProperties.SetName(b, t + " " + c); b.Click += delegate { prendre(c); }; w.Children.Add(b);
             }
             var plus = new Button { Content = "Autre…", FontSize = 12.5, Height = 30, Padding = new Thickness(8, 0, 8, 1), Margin = new Thickness(0, 0, 0, 6) };

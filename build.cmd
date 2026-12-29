@@ -3,7 +3,7 @@ rem Compile avec le compilateur C# deja fourni par Windows : rien a installer.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 set F=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
-set RES=/resource:animations.json,animations.json /resource:src\Fenetre.xaml,Fenetre.xaml
+set RES=/resource:animations.json,animations.json /resource:src\Fenetre.xaml,Fenetre.xaml /resource:src\titres.resources,Nebulou.g.resources
 for %%A in (animaux\*.animal) do set RES=!RES! /resource:%%A,%%~nxA
 set ICO=
 if exist src\icone.ico set ICO=/win32icon:src\icone.ico

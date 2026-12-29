@@ -44,6 +44,7 @@ static class Native
     [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
     [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
+    [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attribut, ref int valeur, int taille); // couleurs en 0xBBVVRR
     [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr ecran, ref POINT pos, ref POINT taille, IntPtr src, ref POINT srcPos, int cle, ref BLEND b, uint f);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
     [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);

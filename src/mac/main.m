@@ -187,12 +187,32 @@ static NSColor *Couleur(NSString *h) { unsigned k = 0; [[NSScanner scannerWithSt
 @interface VueHaute : NSView @end
 @implementation VueHaute - (BOOL)isFlipped { return YES; } @end
 
+// Le fond de la fenêtre : le ciel du crépuscule
+@interface VueCiel : VueHaute @end
+@implementation VueCiel
+- (void)drawRect:(NSRect)r { [[[NSGradient alloc] initWithColorsAndLocations:Couleur(@"#A99CEC"), 0.0, Couleur(@"#CDB4EE"), 0.38, Couleur(@"#F7C3CF"), 0.7, Couleur(@"#FFDCC2"), 1.0, nil] drawInRect:self.bounds angle:90]; }
+@end
+// Le décor de l'aperçu : ciel, lune et collines, dans un cadre arrondi
+static void Decor(NSSize z)
+{
+    double l = z.width, h = z.height; [NSGraphicsContext saveGraphicsState]; [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0, 0, l, h) xRadius:16 yRadius:16] addClip];
+    [[[NSGradient alloc] initWithColorsAndLocations:Couleur(@"#A99CEC"), 0.0, Couleur(@"#CDB4EE"), 0.45, Couleur(@"#F7C3CF"), 0.85, Couleur(@"#F7C3CF"), 1.0, nil] drawInRect:NSMakeRect(0, 0, l, h) angle:90];
+    for (int i = 0; i < 2; i++) { double r = h * (i ? 0.41 : 0.48); [[Couleur(@"#FFF3D0") colorWithAlphaComponent:i ? 1 : 0.25] setFill]; [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(l / 2 - r, h * 0.5 - r, 2 * r, 2 * r)] fill]; }
+    static const double y[3][4] = { { 0.72, 0.58, 0.9, 0.66 }, { 0.84, 0.68, 0.9, 0.72 }, { 0.86, 0.76, 0.84, 0.8 } }; NSArray *k = @[ @"#C3A3E2", @"#927AD3", @"#6A57B5" ];
+    for (int i = 0; i < 3; i++)
+    {
+        NSBezierPath *p = [NSBezierPath bezierPath]; [p moveToPoint:NSMakePoint(0, h * y[i][0])]; [p curveToPoint:NSMakePoint(l, h * y[i][3]) controlPoint1:NSMakePoint(l * 0.3, h * y[i][1]) controlPoint2:NSMakePoint(l * 0.6, h * y[i][2])];
+        [p lineToPoint:NSMakePoint(l, h)]; [p lineToPoint:NSMakePoint(0, h)]; [p closePath]; [Couleur(k[i]) setFill]; [p fill];
+    }
+    [NSGraphicsContext restoreGraphicsState];
+}
+
 @interface VueScene : NSView @end
 @implementation VueScene { double t; }
 - (BOOL)isFlipped { return YES; }
 - (void)drawRect:(NSRect)r
 {
-    [Couleur(@"#FCFBF8") setFill]; [[NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:16 yRadius:16] fill];
+    Decor(self.bounds.size);
     double m = NSProcessInfo.processInfo.systemUptime, dt = MAX(0.001, MIN(0.1, m - t)); t = m; NSPoint p = [self convertPoint:self.window.mouseLocationOutsideOfEventStream fromView:nil];
     [Appeler(@"apercu", @[ @(dt), @(NSWidth(self.bounds)), @(NSHeight(self.bounds)), @(p.x), @(p.y), @((BOOL)NSPointInRect(p, self.bounds)) ]) toInt32]; Peindre(NSGraphicsContext.currentContext.CGContext);
 }
@@ -205,11 +225,11 @@ static NSColor *Couleur(NSString *h) { unsigned k = 0; [[NSScanner scannerWithSt
 - (void)drawRect:(NSRect)r
 {
     NSRect b = NSInsetRect(self.bounds, 1.5, 1.5); NSBezierPath *f = [NSBezierPath bezierPathWithRoundedRect:b xRadius:10 yRadius:10];
-    if (self.highlighted) { [Couleur(@"#E2E0DA") setFill]; [f fill]; }
-    if (_choisie) { [Couleur(@"#1B1B1F") setStroke]; f.lineWidth = 2; [f stroke]; }
+    if (self.highlighted) { [Couleur(@"#EBE1FA") setFill]; [f fill]; }
+    if (_choisie) { [Couleur(@"#FFF6EC") setFill]; [f fill]; [Couleur(@"#2C1F4A") setStroke]; f.lineWidth = 2; [f stroke]; }
     if (_animal) { [Appeler(@"vignette", @[ _animal, @(NSWidth(self.bounds)), @(NSHeight(self.bounds)) ]) toInt32]; Peindre(NSGraphicsContext.currentContext.CGContext); }
     else if (_teinte.length) { NSBezierPath *o = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(self.bounds, 5, 5)]; [Couleur(_teinte) setFill]; [o fill]; [[NSColor colorWithWhite:0 alpha:0.2] setStroke]; [o stroke]; }
-    else { NSDictionary *a = @{ NSFontAttributeName: [NSFont systemFontOfSize:12], NSForegroundColorAttributeName: Couleur(@"#1B1B1F") }; NSSize s = [self.title sizeWithAttributes:a]; [self.title drawAtPoint:NSMakePoint((NSWidth(self.bounds) - s.width) / 2, (NSHeight(self.bounds) - s.height) / 2) withAttributes:a]; }
+    else { NSDictionary *a = @{ NSFontAttributeName: [NSFont systemFontOfSize:12], NSForegroundColorAttributeName: Couleur(@"#2C1F4A") }; NSSize s = [self.title sizeWithAttributes:a]; [self.title drawAtPoint:NSMakePoint((NSWidth(self.bounds) - s.width) / 2, (NSHeight(self.bounds) - s.height) / 2) withAttributes:a]; }
 }
 - (void)drawFocusRingMask { [[NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:10 yRadius:10] fill]; }
 - (NSRect)focusRingMaskBounds { return self.bounds; }
@@ -315,7 +335,7 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
 /* Fenêtre */
 - (NSTextField *)texte:(NSString *)t taille:(double)s gras:(BOOL)g gris:(BOOL)gris
 {
-    NSTextField *l = [NSTextField wrappingLabelWithString:t]; l.selectable = NO; l.font = [NSFont systemFontOfSize:s weight:g ? NSFontWeightBold : NSFontWeightRegular]; l.textColor = Couleur(gris ? @"#5F5E5A" : @"#1B1B1F"); return l;
+    NSTextField *l = [NSTextField wrappingLabelWithString:t]; l.selectable = NO; l.font = (g ? [NSFont fontWithName:@"BagelFatOne-Regular" size:s + 2] : nil) ?: [NSFont systemFontOfSize:s weight:g ? NSFontWeightBold : NSFontWeightRegular]; l.textColor = Couleur(gris ? @"#5D4E80" : @"#2C1F4A"); return l;
 }
 - (NSButton *)bouton:(NSString *)t action:(SEL)a { NSButton *b = [NSButton buttonWithTitle:t target:self action:a]; return b; }
 - (void)ouvrir
@@ -324,15 +344,15 @@ static OSStatus Raccourci(EventHandlerCallRef s, EventRef e, void *x) { Moi.anim
     if (!self.fenetre)
     {
         FenetreDepot *f = [[FenetreDepot alloc] initWithContentRect:NSMakeRect(0, 0, 860, 620) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-        f.app = self; f.title = @"Nébulou"; f.releasedWhenClosed = NO; f.delegate = self; f.contentMinSize = NSMakeSize(760, 480); f.backgroundColor = Couleur(@"#EFEEEA"); f.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua]; [f registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]]; self.fenetre = f;
-        NSView *c = [VueHaute new]; f.contentView = c;
+        f.app = self; f.title = @"Nébulou"; f.releasedWhenClosed = NO; f.delegate = self; f.contentMinSize = NSMakeSize(760, 480); f.titlebarAppearsTransparent = YES; f.backgroundColor = Couleur(@"#A99CEC"); f.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua]; [f registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]]; self.fenetre = f;
+        NSView *c = [VueCiel new]; f.contentView = c;
         gauche = [VueHaute new]; [c addSubview:gauche]; nom = [self texte:@"" taille:20 gras:YES gris:NO]; [gauche addSubview:nom]; etat = [self texte:@"" taille:13 gras:NO gris:NO]; etat.alignment = NSTextAlignmentRight; [gauche addSubview:etat];
         marche = [NSSwitch new]; marche.target = self; marche.action = @selector(changeMarche); marche.accessibilityLabel = @"Animal en marche"; [gauche addSubview:marche]; scene = [VueScene new]; [gauche addSubview:scene];
         defileGrille = [NSScrollView new]; defileGrille.drawsBackground = NO; defileGrille.hasVerticalScroller = YES; defileGrille.autohidesScrollers = YES; grille = [VueHaute new]; defileGrille.documentView = grille; [gauche addSubview:defileGrille];
         int i = 0; for (NSArray *e in Contenu()[@"essais"]) { NSButton *b = [self bouton:e[1] action:@selector(essayer:)]; b.identifier = e[0]; b.tag = 100 + i++; b.controlSize = NSControlSizeSmall; b.font = [NSFont systemFontOfSize:11]; [gauche addSubview:b]; }
         NSButton *a = [self bouton:@"Ajouter un animal…" action:@selector(choisirFichier)]; a.tag = 200; [gauche addSubview:a]; retirer = [self bouton:@"Retirer" action:@selector(retirerAnimal)]; [gauche addSubview:retirer];
-        droite = [NSScrollView new]; droite.hasVerticalScroller = YES; droite.autohidesScrollers = YES; droite.drawsBackground = YES; droite.backgroundColor = Couleur(@"#FCFBF8"); droite.wantsLayer = YES; droite.layer.cornerRadius = 16; droite.layer.masksToBounds = YES; droite.documentView = [VueHaute new]; [c addSubview:droite];
-        bandeau = [VueHaute new]; bandeau.wantsLayer = YES; bandeau.layer.backgroundColor = Couleur(@"#1B1B1F").CGColor; bandeau.hidden = YES; [c addSubview:bandeau]; message = [self texte:@"" taille:13 gras:NO gris:NO]; message.textColor = NSColor.whiteColor; [bandeau addSubview:message];
+        droite = [NSScrollView new]; droite.hasVerticalScroller = YES; droite.autohidesScrollers = YES; droite.drawsBackground = YES; droite.backgroundColor = Couleur(@"#FFF6EC"); droite.wantsLayer = YES; droite.layer.cornerRadius = 16; droite.layer.masksToBounds = YES; droite.documentView = [VueHaute new]; [c addSubview:droite];
+        bandeau = [VueHaute new]; bandeau.wantsLayer = YES; bandeau.layer.backgroundColor = Couleur(@"#2C1F4A").CGColor; bandeau.hidden = YES; [c addSubview:bandeau]; message = [self texte:@"" taille:13 gras:NO gris:NO]; message.textColor = NSColor.whiteColor; [bandeau addSubview:message];
         [self remplir]; [self placer]; [self etatChange]; [f center];
         image = [NSTimer timerWithTimeInterval:1 / 60. repeats:YES block:^(NSTimer *t) { if (self.fenetre.occlusionState & NSWindowOcclusionStateVisible) self->scene.needsDisplay = YES; }]; [NSRunLoop.mainRunLoop addTimer:image forMode:NSRunLoopCommonModes];
     }
